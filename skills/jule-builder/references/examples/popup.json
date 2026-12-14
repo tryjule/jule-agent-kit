@@ -115,26 +115,68 @@
           "config": {
             "i18n": {
               "tr": {
-                "placeholder": "name@example.com"
+                "placeholder": "name@example.com",
+                "requiredMessage": "Kodunuzu almak için e-postanızı girin.",
+                "rules": {
+                  "r_shared": {
+                    "message": "info@ gibi ortak bir adres değil, kendi adresinizi kullanın."
+                  },
+                  "r_blocked": {
+                    "message": "{value} adresleri kabul edilmiyor. Kalıcı bir adres kullanın."
+                  }
+                }
               },
               "ar": {
-                "placeholder": "name@example.com"
+                "placeholder": "name@example.com",
+                "requiredMessage": "أدخل بريدك الإلكتروني للحصول على الرمز.",
+                "rules": {
+                  "r_shared": {
+                    "message": "استخدم عنوانك الخاص، وليس عنوانًا مشتركًا مثل info@."
+                  },
+                  "r_blocked": {
+                    "message": "لا نقبل عناوين {value}. استخدم عنوانًا دائمًا."
+                  }
+                }
               },
               "de": {
-                "placeholder": "name@example.com"
+                "placeholder": "name@example.com",
+                "requiredMessage": "Geben Sie Ihre E-Mail-Adresse ein, um Ihren Code zu erhalten.",
+                "rules": {
+                  "r_shared": {
+                    "message": "Verwenden Sie Ihre eigene Adresse, keine gemeinsame wie info@."
+                  },
+                  "r_blocked": {
+                    "message": "Adressen bei {value} nehmen wir nicht an. Verwenden Sie eine dauerhafte Adresse."
+                  }
+                }
               }
             },
-            "required": false,
+            "required": true,
             "fieldName": "email",
             "inputType": "email",
-            "placeholder": "name@example.com"
+            "placeholder": "name@example.com",
+            "validation": {
+              "rules": [
+                {
+                  "id": "r_shared",
+                  "type": "noSharedAddresses",
+                  "message": "Use your own address, not a shared one like info@."
+                },
+                {
+                  "id": "r_blocked",
+                  "type": "blockedEmailDomains",
+                  "values": ["mailinator.com", "guerrillamail.com"],
+                  "message": "We can't accept {value} addresses. Use one you keep."
+                }
+              ]
+            },
+            "requiredMessage": "Enter your email to get your code."
           },
           "style_info": {
             "color": "#1f2937",
             "padding": "10px",
             "fontSize": "16px",
             "fontWeight": "400",
-            "borderStyle": "solid",
             "borderWidth": "1px",
             "borderRadius": "6px",
             "backgroundColor": "#ffffff"
@@ -151,26 +193,50 @@
           "config": {
             "i18n": {
               "tr": {
-                "placeholder": "Adres"
+                "placeholder": "Adres",
+                "rules": {
+                  "r_length": {
+                    "message": "Adres en fazla {value} karakter olabilir."
+                  }
+                }
               },
               "ar": {
-                "placeholder": "العنوان"
+                "placeholder": "العنوان",
+                "rules": {
+                  "r_length": {
+                    "message": "يجب ألا يزيد العنوان عن {value} حرفًا."
+                  }
+                }
               },
               "de": {
-                "placeholder": "Adresse"
+                "placeholder": "Adresse",
+                "rules": {
+                  "r_length": {
+                    "message": "Die Adresse darf höchstens {value} Zeichen haben."
+                  }
+                }
               }
             },
             "required": false,
             "fieldName": "address",
             "inputType": "text",
-            "placeholder": "Address"
+            "placeholder": "Address",
+            "validation": {
+              "rules": [
+                {
+                  "id": "r_length",
+                  "type": "maxLength",
+                  "value": 120,
+                  "message": "Keep the address to {value} characters or fewer."
+                }
+              ]
+            }
           },
           "style_info": {
             "color": "#1f2937",
             "padding": "10px",
             "fontSize": "16px",
             "fontWeight": "400",
-            "borderStyle": "solid",
             "borderWidth": "1px",
             "borderRadius": "6px",
             "backgroundColor": "#ffffff"
@@ -223,7 +289,6 @@
             "padding": "10px",
             "fontSize": "16px",
             "fontWeight": "400",
-            "borderStyle": "solid",
             "borderWidth": "1px",
             "borderRadius": "6px",
             "backgroundColor": "#ffffff"
@@ -259,7 +324,6 @@
             "padding": "10px",
             "fontSize": "16px",
             "fontWeight": "400",
-            "borderStyle": "solid",
             "borderWidth": "1px",
             "borderRadius": "6px",
             "backgroundColor": "#ffffff"
@@ -295,7 +359,6 @@
             "textAlign": "center",
             "fontWeight": "500",
             "borderColor": "#7c3aed",
-            "borderStyle": "solid",
             "borderWidth": "1px",
             "borderRadius": "6px",
             "backgroundColor": "#7c3aed"
@@ -311,7 +374,7 @@
           "order_index": 7,
           "config": {
             "tag": "a",
-            "href": "https://example.com/privacy",
+            "href": "https://brand.test/privacy",
             "target": "_blank",
             "content": "<p>We use your email to send the code. Read our privacy policy.</p>",
             "i18n": {

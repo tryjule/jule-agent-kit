@@ -17,7 +17,8 @@ every field named here.
    `jule://workspaces/{id}/branding` by value and write `brand:<name>`; match font families to
    branding `fonts` (`fontFamily` + `fontUrl`); use branding `logos` and the icon library.
 4. **One Figma frame per Jule page.** A flow of frames becomes pages in order; buttons that link
-   frames become `button` items with `action: "next"` / `targetPageId`.
+   frames become `button` items: `next` for the following page (it validates the page first),
+   `go_to_page` + `targetPageId` for a jump to any other page.
 
 ## Node → item rules
 
@@ -26,13 +27,18 @@ every field named here.
 | Frame with auto-layout (`layoutMode` HORIZONTAL / VERTICAL)       | `flex` with `display: "flex"`                                        | `flexDirection: "row" \| "column"`, `gap` from `itemSpacing` (or `rowGap` / `columnGap` when they differ), `padding` from the four paddings, `alignItems` from counter-axis alignment (MIN→`flex-start`, CENTER→`center`, MAX→`flex-end`, STRETCH→`stretch`), `justifyContent` from primary-axis alignment (SPACE_BETWEEN→`space-between`), `flexWrap: "wrap"` when wrapping is on                        |
 | Frame whose children overlap (no auto-layout, absolute children)  | `flex` with `display: "stack"`                                       | each child gets `pin` (nearest of the nine anchors from its constraints/position), `pinOffsetX` / `pinOffsetY` (distance from that edge, negative when it bleeds out), `stackOrder` from z-order; `clipContents: true` when the frame clips                                                                                                                                                               |
 | Frame with a grid layout or a repeating row/column of equal cells | `flex` with `display: "grid"`                                        | `gridTemplateColumns` (`"1fr 1fr 1fr"` or `minmax(0, 320px)` tracks), `gridTemplateRows`, `gap`; children with `gridArea` / `gridSpanColumns`; add `responsive.mobile.gridTemplateColumns: "1fr"`                                                                                                                                                                                                         |
+| A slider / carousel (a row of equal cards clipped by its frame, with dots or arrows, or a horizontally scrolling frame) | `carousel` | each card → one child (a `flex` Box slide); `layout.perView` from how many cards fit, `layout.gap` from `itemSpacing`, `layout.peek` when the next card is cut off; dots / arrows from the drawn controls; set `responsive.mobile.layout.perView` (usually `1` or `1.15`) |
+| A row of social network logos (Instagram, TikTok, X…) or "Share" buttons | `social-links` | `follow` with each profile URL (`share` for share buttons); `shape` from the outline, `colorMode: "mono"` + `background` when all share one color |
+| A `DD:HH:MM:SS` group of digits with unit labels (a countdown) | `countdown` | digit boxes → `box`, label text → `labels`, colons → `separator`; a sale date → `mode: "fixed"` |
 | Top navigation bar or site footer frame (the chrome around the screens, repeated in the design) | `preference_center_header_html` / `preference_center_footer_html` (+ `_css`, `_js`) | not items and not an `html-block`: the navbar and the footer are project chrome, written as plain HTML in `style_config` and rendered above and below the card on every page. Set `preference_center_header_linked` / `preference_center_footer_linked: true` instead when the workspace branding already carries one. Menu links to sections: `<a href="#pricing">` with `config.htmlId: "pricing"` on that section Box; a menu toggle goes in `_js` (the HTML is sanitized, so inline handlers are stripped). Copy the template under "Header and footer HTML" in `jule://docs/project-style`: the design shows the desktop bar, the phone menu (toggle, full-width panel, breakpoints) is still yours to write |
-| Section / page-level frame                                        | one `flex` per section with `config.htmlId` (slug of the layer name) | background fills → `backgroundColor` / `backgroundImage`, `padding`, `maxWidth` when the content is centred in a wider frame                                                                                                                                                                                                                                                                              |
+| Section / page-level frame                                        | one `flex` per section with `config.htmlId` (slug of the layer name) | a solid or gradient fill → `backgroundColor`, an image fill → `backgroundImage`, `padding`, `maxWidth` when the content is centred in a wider frame                                                                                                                                                                                                                                                                              |
 | Text node                                                         | `text`                                                               | `tag` by hierarchy (largest heading `h1`, then `h2`, `h3`, body `p`, inline `span`, link `a` + `href`); `content` as `<p>…</p>` (a bold run → `<strong>`, italic → `<em>`, underline → `<u>`, a word in another color → `<span style="color: #hex">`, a link inside the copy → `<a href>`; Rich text in `jule://docs/item-catalog`); `fontSize` px, `fontWeight` (400/500/600/700), `fontFamily` + `fontUrl` when the design's font is a workspace font or is on Google Fonts, `lineHeight` (px or unitless), `letterSpacing` px, `color`, `textAlign`; a fixed-width text box → `width` (Jule applies it as `max-width`) |
 | Button-looking component (frame with a label, fill, radius; a text node drawn as a pill; a frame holding a label and an arrow) | `button`                                                             | `label` from the text child, `action` from the prototype link (`next` to another frame, `redirect` + `redirectUrl` to a URL, `submit` when it ends a form), `backgroundColor`, `color`, `padding`, `borderRadius`, `borderWidth` / `borderColor`, `fontSize` / `fontWeight`; an icon child → `startIcon` / `endIcon` from the library                                                                     |
 | Text-field component (placeholder text inside a stroked box)      | `input`                                                              | `inputType` from the placeholder/label meaning (`email`, `tel`, `text`, `textarea`, `date`, `number`), `fieldName` a snake_case slug of the label, `placeholder`, `required` when the label has `*`; box styles from the field frame                                                                                                                                                                      |
 | Checkbox + label row                                              | `input` with `inputType: "checkbox"`                                 | label → `placeholder`; check color → `checkColor`; a switch look → `checkboxVariant: "switch"`                                                                                                                                                                                                                                                                                                            |
 | Radio list / segmented cards                                      | `input` with `inputType: "radio"` or `"single-select"`               | `options` from the row labels, `renderAs` (`radio` dot, `tick`, `ab` letters, `button` plain cards), `activeBackground` / `activeColor` / `activeBorderColor` from the selected state, `optionGap`                                                                                                                                                                                                        |
+| Checklist: several checkbox + label rows answering one question   | `input` with `inputType: "multiselect"`, `renderAs: "checkbox"`      | `options` from the row labels; one item for the whole list, not a `checkbox` input per row; `required` when at least one must be ticked; box color → `borderColor`, check color → `checkColor`, a switch look → `checkboxVariant: "switch"`, box size → `markerSize`                                                                                                                                                                         |
+| Pick-one cards that hold pictures, color swatches or several lines (a picture quiz, a plan picker) | `choice-group` | each card → one `flex` option Box with `config.choiceValue` (a slug of its label) holding its `logo` / `text` / `icon` children; the cards' layout → the group's `display`, `gridTemplateColumns`, `gap`; the selected card → `activeBackground` / `activeBorderColor` / `activeBorderWidth` / `activeBoxShadow` on the group |
 | Star / heart row                                                  | `rating`                                                             | `maxRating` = count, `iconType`, `size`, selected/unselected fill and stroke colors                                                                                                                                                                                                                                                                                                                       |
 | Image / rectangle with image fill                                 | `logo`                                                               | needs a hosted URL: a branding logo (`logo`), an existing https image (`imageUrl`); otherwise tell the user to upload it. `width`, `height`, `objectFit: "cover"` for photos, `borderRadius`                                                                                                                                                                                                              |
 | Vector / icon instance                                            | `icon`                                                               | only when the workspace icon library contains it (copy `svg` + `viewBox`, set `size`, `color: "brand:…"`); otherwise inline the SVG in an `html-block` or drop it                                                                                                                                                                                                                                         |
@@ -40,13 +46,13 @@ every field named here.
 | Badge / pill text                                                 | `text` with `tag: "span"`                                            | `backgroundColor`, `padding`, `borderRadius: "999px"`, pinned inside a Stack when it overlaps                                                                                                                                                                                                                                                                                                             |
 | Embedded video, third-party widget, table, complex vector art — one node, after everything above is mapped | `html-block` | never a frame, section or screen that holds text, images, buttons or fields (map those to items first); note each block in the summary; approximate fidelity |
 
-Effects: a drop shadow → `boxShadow` (`"0 10px 15px -3px rgba(0,0,0,0.1)"`); layer opacity →
-`opacity`; a stroke → `borderWidth` + `borderColor` + `borderStyle: "solid"`; corner radius →
-`borderRadius`. Blur and blend modes have no equivalent.
+Effects: a drop shadow → `boxShadow` (`"0 10px 15px -3px rgba(0,0,0,0.1)"`, on a button, Box or
+logo); a stroke → `borderWidth` + `borderColor` (always solid); corner radius → `borderRadius`.
+Layer opacity, blur and blend modes have no equivalent.
 
 Card-level properties go to `style_config`: the pop-up frame's size → `card_width` / `card_height`
 (`auto` when content-sized), its padding → `card_padding`, radius → `border_radius`, fill →
-`background_color` / `background_image`, shadow → the closest `card_shadow` preset (`None`,
+`background_color` (solid or gradient) / `background_image` (an image), shadow → the closest `card_shadow` preset (`None`,
 `Small`, `Medium`, `Large`), a scrim behind it → `overlay_color` + `overlay_opacity`. A two-panel
 pop-up (image left, form right) is `template: "2-column"` with `left_column_image`,
 `left_column_width` and `side` on every top-level item.
@@ -78,10 +84,7 @@ white text, radius 6, padding 12 20). Variable Brand/Primary = #7C3AED = brandin
     "card_shadow": "Medium",
     "primary_color": "brand:Primary",
     "font_family": "Inter",
-    "font_family_url": "https://…/inter.css",
-    "hide_next": true,
-    "hide_previous": true,
-    "hide_progress": true
+    "font_family_url": "https://…/inter.css"
   },
   "settings_config": { "sign_up_config": { "display_mode": "popup" } },
   "pages": [
@@ -145,7 +148,6 @@ white text, radius 6, padding 12 20). Variable Brand/Primary = #7C3AED = brandin
           "style_info": {
             "borderWidth": "1px",
             "borderColor": "#d1d5db",
-            "borderStyle": "solid",
             "borderRadius": "6px",
             "padding": "12px"
           }
@@ -356,7 +358,7 @@ title, selected state fill Brand/Primary with white text. Jule has no card compo
 ```
 
 Per-card icons or prices inside each option cannot be expressed; either drop them or use three
-Boxes with a `button` each (`action: "next"`, `targetPageId`) when each card leads somewhere.
+Boxes with a `button` each (`action: "go_to_page"`, `targetPageId`) when each card leads somewhere.
 
 ## What does not map
 

@@ -44,11 +44,19 @@
     "notification_error_bg_color": "#ef4444"
   },
   "settings_config": {
-    "iterable_integration": {}
+    "iterable_integration": {},
+    "page_meta": {
+      "page-thank-you": {
+        "path": "thank-you",
+        "seo_page_title": "Thanks — we will be in touch",
+        "seo_noindex": true
+      }
+    }
   },
   "pages": [
     {
-      "title": "Page 1",
+      "id": "page-home",
+      "title": "Home",
       "items": [
         {
           "type": "flex",
@@ -174,8 +182,7 @@
             "fontSize": "14px",
             "fontWeight": "500",
             "borderWidth": "1px",
-            "borderColor": "brand:Teal",
-            "borderStyle": "solid"
+            "borderColor": "brand:Teal"
           }
         },
         {
@@ -1058,8 +1065,7 @@
             "fontSize": "14px",
             "fontWeight": "500",
             "borderWidth": "1px",
-            "borderColor": "brand:Teal",
-            "borderStyle": "solid"
+            "borderColor": "brand:Teal"
           }
         },
         {
@@ -1079,7 +1085,6 @@
             "fontSize": "14px",
             "fontWeight": "500",
             "borderWidth": "1px",
-            "borderStyle": "solid",
             "backgroundColor": "transparent",
             "borderColor": "#2e6b78"
           }
@@ -1087,6 +1092,7 @@
       ]
     },
     {
+      "id": "page-thank-you",
       "title": "Thank you",
       "items": [
         {

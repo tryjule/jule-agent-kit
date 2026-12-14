@@ -184,8 +184,12 @@ Check these before every save. Each one is [HARD].
   asking for it again, and a multi-page flow must never ask twice for the same answer.
 - **[CONVENTION] One question per screen for a quiz,** 5–8 questions; completion falls off after
   eight. Order them easy first, and keep the heaviest question out of the first two screens.
-- **[HARD] The widget renders no progress bar** (`hide_progress` is legacy and does nothing). Write
-  progress yourself: a small `text` item at the top of each page — "Question 3 of 5".
+- **[HARD] Do not write "Question 3 of 5" as text.** The widget draws the progress bar itself: set
+  `style_config.progress_bar.enabled: true` (off by default), and for a label set `label_text`, e.g.
+  "Question {current} of {total}" (no label while it is empty). For the label without the bar add
+  `show_bar: false, show_label: true`. It counts question pages in page order, so skip rules that
+  only go forward keep the authored position. A quiz that loops back draws no bar. The email page
+  shows a full bar with no label.
 - **[CONVENTION] Prefer choices to typing:** `radio`, `single-select` or `dropdown` with 3–5
   options; past six options a `dropdown` beats cards. `submitOnSelect` removes the extra tap on a
   one-choice page.
@@ -194,8 +198,68 @@ Check these before every save. Each one is [HARD].
   offering to email it does well on both. Say which one you chose and why, and offer the test.
 - **[CONVENTION] The result page is the least-tested, highest-leverage screen** in a quiz. Give it
   a real recommendation, a reason, and one button that acts on it — not just "Thanks".
-- **[CONVENTION] Error text says what is wrong and how to fix it.** Use `validation` (length,
-  range, pattern) so the widget can be specific instead of failing silently.
+- **[CONVENTION] Error text says what is wrong and how to fix it.** Use `validation.rules` (next
+  section) so the widget can be specific instead of failing silently. Every rule has a built-in
+  line in the visitor's language; give a rule its own `message` when that line would be vague for
+  this field ("Use your acme.com work email."), and set `requiredMessage` the same way. Translate
+  them with the rest of the copy.
+
+## Field rules
+
+An input's `validation.rules` checks the answer in the visitor's browser before the page moves on.
+Each rule is `{ id, type, value or values, ignoreCase, message }`: `id` is short and unique within
+the input (`r_k3x9`) and keys the translations, `ignoreCase` exists only on the text rules and
+`pattern`, and `message` is optional. Rules run in list order after the field's own format check
+(email, url, phone, number) and after the older `pattern`, `minLength`, `maxLength`, `min` and
+`max`; the first that fails shows its `message`, or else a built-in line. Answers are trimmed, an
+empty answer on an optional field skips every rule, and a rule without a usable value is skipped
+rather than blocking everyone. Each type's fields are in the schema part
+`jule://docs/schema/field_rules` (or `whoami` with `doc: "document-schema"`, `section:
+"field_rules"`).
+
+| Rule `type`                                                                                                          | Value                                                   | Inputs                                                     |
+| -------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------- | ---------------------------------------------------------- |
+| `minLength`, `maxLength`, `exactLength`                                                                              | `value`: characters, a whole number from 1              | `text`, `textarea`, `password`, `email`, `url`             |
+| `contains` (one of), `notContains` (none of), `startsWith`, `endsWith`, `oneOf` (equals one), `noneOf` (equals none) | `values`, `ignoreCase`; plain text, no regex            | `text`, `textarea`, `password`, `url`; `startsWith` also `tel` (`+44`) |
+| `pattern`                                                                                                            | `value`: JavaScript regex without slashes, `ignoreCase` | `text`, `textarea`, `password`, `email`, `url`, `tel` (E.164) |
+| `lettersOnly`, `numbersOnly`, `lettersAndNumbers`, `noSpaces`, `lowercaseOnly`, `uppercaseOnly`                      | none                                                    | `text`, `textarea`, `password`                             |
+| `emailDomains` (only these), `blockedEmailDomains`                                                                   | `values`: bare domains (`acme.com`); subdomains count   | `email`                                                    |
+| `noSharedAddresses` (info@, admin@, support@, sales@, noreply@ and similar)                                          | none                                                    | `email`                                                    |
+| `minValue`, `maxValue` (inclusive), `greaterThan`, `lessThan` (exclusive), `multipleOf`                              | `value`: a number; `multipleOf` not 0                   | `number`                                                   |
+| `wholeNumber`, `positive`                                                                                            | none                                                    | `number`                                                   |
+| `dateAfter`, `dateBefore` (the date itself fails)                                                                    | `value`: `YYYY-MM-DD`                                   | `date`                                                     |
+| `notPast`, `notFuture` (against the visitor's today)                                                                 | none                                                    | `date`                                                     |
+| `minSelections`, `maxSelections`, `exactSelections` (at the max, other options are disabled)                          | `value`: options picked, a whole number from 1          | `multiselect`                                              |
+| `accessCode` (the answer equals one of the codes, any letter case)                                                   | `codes`: 1 to 50 codes; saved as `salt` + `hashes`      | `password`, one per input                                  |
+
+- **[CONVENTION] Prefer a named rule to `pattern`.** `lettersOnly`, `emailDomains` or `startsWith`
+  say what they check and come with a clear built-in line. The built-in line of a failed `pattern`
+  cannot name the format it wants, so a `pattern` rule always gets a `message` that does.
+- **[CONVENTION] A `message` says what to type.** `{value}` becomes the rule's value (a list is
+  joined with ", "). Translate it per locale in `i18n[locale].rules[id].message`, keeping `{value}`
+  (languages guide); a locale without one shows the base `message`.
+- **[HARD] An access code is an `accessCode` rule on a `password` input**, never a `pattern` or
+  `oneOf` rule: those ship the code in the page source as plain text. Send
+  `{ "type": "accessCode", "codes": ["SPRING2026"], "message": "That code isn't right." }` (`id` is
+  added when you leave it out). Every page after it stays closed until one of the codes is typed, by
+  any route: `next`, submit, `go_to_page`, a countdown, a logic rule, the page's own address or the
+  browser's Forward all bring the visitor back to the access code page. Give that page a `next` or
+  submit button, the ones that check the code; `go_to_page` does not. To let a page open without the
+  code, see "Pages behind an access code" in `jule://docs/settings`. Letter case and spaces around it do not matter, and the field counts as required whatever
+  `required` says. Keep the code out of every text, placeholder and message in the document.
+- **[HARD] Saved access codes cannot be read back.** Saving turns `codes` into `salt` and `hashes`.
+  To keep them, send both back unchanged. To change them, send `codes` alone with the full new list;
+  when the user wants to add one, ask for all the codes. The number of `hashes` is the number of
+  codes.
+- **[HARD] An access code is not a security lock.** The check runs in the visitor's browser: a short
+  code can be guessed and the later pages are already loaded. It is fine for promo and invite
+  codes; say so when the user wants to protect something that matters.
+- Validate and save warn about a rule on an input type that ignores it, a missing or unusable
+  value (an empty `values`, an `accessCode` without codes, a domain written with @, `multipleOf` 0, a date not written
+  `YYYY-MM-DD`), a `pattern` the widget skips (slash-wrapped, unreadable or one that could freeze
+  the page), rules no answer can meet (`minLength` above `maxLength`, a conflicting `exactLength`,
+  `minValue` above `maxValue`, `dateBefore` not after `dateAfter`, more picks than options),
+  duplicate ids, a translation for an id no rule has, and rule messages without a translation.
 
 ## Preference centers
 
@@ -219,10 +283,10 @@ Check these before every save. Each one is [HARD].
 - **[CONVENTION] Submit and feedback.** One `button` with `action: "submit"`; enable the
   notification toast (`notification_enabled`, success and error texts) and say plainly that the
   change is saved.
-- **[HARD] Identity without a login.** Visitors arrive from Iterable emails with `?email=` /
-  `?hash=` (turn on `use_token_validation` for signed links; the secret is set in the dashboard) or
-  logged in via `window.JULE_USER_DATA`. Never ask someone who followed a tokenized link to retype
-  their address.
+- **[HARD] Identity without a login.** Visitors arrive from Iterable emails with a signed link,
+  `?email=…&hash=…` (the HMAC secret is set in the dashboard and in Iterable). The page always needs
+  that hash: without it, or with only `window.JULE_USER_DATA` on the host page, it can neither load
+  nor save preferences. Never ask someone who followed a signed link to retype their address.
 - **[CONVENTION] Chrome.** `card_width: "100%"`, `card_padding: "0px"`,
   `display_mode: "whole_page"`, header and footer linked to branding
   (`preference_center_header_linked` / `_footer_linked`), SEO title and description filled.
@@ -287,12 +351,26 @@ Check these before every save. Each one is [HARD].
   number.
 - **[CONVENTION] Forms on the page** are inputs + a `submit` button + a `success_message` item in
   the same section. Keep long lead forms to two pages rather than one tall one.
+- **[CONVENTION] Other projects on the page** are `project-embed` elements, never an `html-block`
+  loader: a welcome pop-up and an exit-intent pop-up can sit on one landing page side by side, each
+  with its own show rules and analytics; an inline form that is its own project goes in with
+  `kind: "inline"`; a button with `open_project` opens a placed pop-up on click. A placed pop-up
+  also runs wherever the workspace snippet runs, so limit it to the landing page's address (Website
+  URL condition) or a Manual trigger unless the user wants it on their own site too.
 - **[HARD] Items, not HTML sections.** Every hero, feature grid, pricing row and footer is a `flex`
   Box holding `text`, `logo`, `icon` and `button` items — the editor-built marketing pages in Jule
   use no `html-block` at all. Inside a block nothing is editable per element, translated per field,
   branded, responsive or measured, and a form inside it is never submitted.
 - **[CONTESTED] Video in the hero.** It sometimes lifts conversion and sometimes delays the action
   enough to cost it. Never autoplay with sound.
+- **[CONVENTION] Every page has its own address.** Page 2 onwards is served at the project's address
+  + `/` + a path made from the page title (`/offer/windows`, `/offer/thank-you`), so name pages for
+  what they are: "Thank You", not "Page 4". Menu-style buttons that move without submitting use
+  `go_to_page` with `targetPageId`. Give a thank-you page `seo_noindex: true` and a page that ads
+  point at its own `seo_page_title` (never a coupon or quiz-result page: their address opens page
+  1); empty page SEO uses the project's. Once a page is live, keep its
+  address: renaming it changes the address at the next publish and old links then open page 1 —
+  set `path_is_manual: true` with the old `path` to keep it (`page_meta` in `jule://docs/settings`).
 
 ## Mobile
 

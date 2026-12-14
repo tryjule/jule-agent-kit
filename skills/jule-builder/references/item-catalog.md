@@ -8,14 +8,15 @@ Every page of a Jule project is a flat list of **items**. An item is
 published widget (`widget.js`), what the editor calls it, which fields matter, one real-shaped
 JSON example, and what it needs to work. Field-level detail for every key lives in the schema,
 served in parts: `jule://docs/schema/items/<type>` for one item type (or `whoami` with
-`doc: "document-schema"` and `section: "items/<type>"`); the schema is the contract, this guide is
-the behaviour, and every validation error already quotes the field's description and allowed values.
+`doc: "document-schema"` and `section: "items/<type>"`); every validation error quotes the field's
+description and allowed values.
 
 Editor names differ from `type` values. Element palette → `type`: Headline / Paragraph → `text`,
-Email / Phone / Address / Date / Time / Input / Text Area / Dropdown / Checkbox / Single Select →
-`input` (with `inputType`), Rating → `rating`, Image → `logo`, Icon → `icon`, Button → `button`,
-HTML Block → `html-block`, Form Message → `success_message`, Container → `flex`, Coupon →
-`coupon`, Channels & Types → `group` (with `iterableChannelsGroup`). `checkbox-group` and
+Email / Phone / Address / Date / Time / Input / Text Area / Dropdown / Checkbox / Single Select /
+Multi Select → `input` (with `inputType`), Rating → `rating`, Image → `logo`, Icon → `icon`, Button → `button`,
+HTML Block → `html-block`, Form Message → `success_message`, Container → `flex`, Carousel → `carousel`, Choice Group → `choice-group`, Countdown → `countdown`, Social → `social-links`, Coupon →
+`coupon`, Channels & Types → `group` (with `iterableChannelsGroup`), Jule Projects: Pop-up / Inline Form →
+`project-embed` (landing pages and preference centers). `checkbox-group` and
 `preference-category` are not in the palette any more (see their sections).
 
 **Items first, `html-block` last.** Build every page from these items — `text`, `logo`, `icon`,
@@ -24,12 +25,11 @@ are editable element by element in the dashboard, translated per field, colored 
 branding, adapted per device and measured by analytics. An `html-block` is for what the items
 cannot show (embedded video, third-party widgets, tables, custom vector art or canvas), never for a
 heading, paragraph, image, link, field, button, section or page; `validate_project_document` and
-every save warn when a block holds page content or form controls. Blocks the user built in the
-editor are theirs and stay as they are.
+every save warn when a block holds page content or form controls.
 
 ## How items fit together
 
-- **Nesting.** Only `flex` (Container) and `group` hold children. A child names its parent in
+- **Nesting.** Only `flex` (Container), `carousel` (each child is one slide) and `group` hold children. A child names its parent in
   `parent_id`; top-level items have `parent_id: null`. Siblings render in the order they appear in
   the page's `items` array (the server assigns `order_index` from array position and ignores an
   `order_index` you send). Write items in reading order.
@@ -40,13 +40,16 @@ editor are theirs and stay as they are.
   document becomes `null` (top level). Page ids behave the same way. Keys of
   `settings_config.logic_rules` / `logic_fallback` / `page_iterable_*` are **not** remapped: add
   logic for a new page in a second save after reading its real id.
-- **Every save replaces every item** of every page (pages you omit are deleted, `expected_version`
-  must equal the version you last read or the save fails with 409).
+- **A `document` save replaces every item** of every page; pages you omit are deleted. `edits`
+  changes stored items instead: `update` merges `set` (`null` removes a key), `delete` drops the
+  item and its children.
 - **Two-column template.** With `style_config.template: "2-column"` each top-level item carries
   `side: "left" | "right"`; anything without `side: "left"` goes right. Children follow their
   parent. `side` is ignored by the `default` template.
 - **Visibility.** `visibility: { hideOnMobile?, hideOnTablet?, hideOnDesktop? }` (≤768px, ≤1024px,
-  wider). Children of a hidden parent are hidden with it.
+  wider). Children of a hidden parent are hidden with it. `hidden: true` hides on every device and
+  keeps the hideOn* flags for when it is cleared; `locked: true` is editor-only (no live effect) —
+  keep it when you rewrite an item.
 - **Translations.** Text-bearing configs have `i18n: { "<locale>": { "<field>": "…" } }`; `style_info.i18n`
   holds per-locale style overrides. Locales come from `settings_config.localeConfig`
   (see the settings guide). The base language lives in the plain fields.
@@ -63,16 +66,17 @@ reference** `brand:<name>` where `<name>` is a color name from the workspace bra
 widget resolves it at render time and an unknown name is used verbatim. Brand colors may be CSS
 gradients; the widget paints gradients as background layers and clips text gradients to glyphs.
 
-| Group                           | Fields                                                                                                                                                                                                                                                      | Notes from the renderer                                                                                                                                                                                                                                                                                                                                            |
-| ------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Typography                      | `fontSize`, `fontWeight`, `fontFamily` + `fontUrl`, `color`, `textAlign`, `lineHeight`, `letterSpacing`                                                                                                                                                     | `fontUrl` is any font stylesheet or file URL: a workspace font from branding `fonts[]`, or a Google Fonts CSS2 URL (`https://fonts.googleapis.com/css2?family=Inter:wght@400;600&display=swap`). Prefer the workspace font when the brand has one. Set both keys or neither.                                                                                                                                                                                                                                                                                    |
-| Box                             | `padding`, `margin`, `width`, `height`, `minWidth`, `maxWidth`, `minHeight`, `maxHeight`, `backgroundColor`, `backgroundImage`, `backgroundSize`, `backgroundPosition`, `borderWidth`, `borderColor`, `borderStyle`, `borderRadius`, `boxShadow`, `opacity` | `width` on a `text` item becomes `max-width`. A `%`/`vw` width on a non-text item is applied to the item's wrapper. A `height` other than `auto` adds `overflow: auto` (except buttons and Stack Boxes). `borderWidth` without `borderColor` draws a transparent border. `backgroundImage` without `backgroundSize` means `cover`; `backgroundSize: "auto"` tiles. |
-| Child alignment                 | `alignSelf` (`flex-start`/`center`/`flex-end`/`stretch`), `justifySelf`                                                                                                                                                                                     | `alignSelf` makes the wrapper a full-width flex row that positions the item; fill-by-default items (buttons, most inputs, coupon, category, message) then take `width: 100%` unless `width` is set.                                                                                                                                                                |
-| Box parent (Container)          | `display` (`flex` default, `stack`, `grid`), `flexDirection`, `alignItems`, `justifyContent`, `flexWrap`, `gap`, `rowGap`, `columnGap`, `gridTemplateColumns`, `gridTemplateRows`, `gridTemplateAreas`, `clipContents`                                      | Only read on `type: "flex"`.                                                                                                                                                                                                                                                                                                                                       |
-| Box child                       | `pin`, `pinOffsetX`, `pinOffsetY`, `stackOrder` (inside a Stack), `gridArea`, `gridSpanColumns`, `gridSpanRows` (inside a Grid)                                                                                                                             | Ignored when the parent's mode cannot use them.                                                                                                                                                                                                                                                                                                                    |
-| Options (radio / single-select) | `activeBackground`, `activeColor`, `activeBorderColor`, `optionGap`, `markerSize`                                                                                                                                                                           | Selected-card colors default to the project primary color.                                                                                                                                                                                                                                                                                                         |
-| Checkbox                        | `checkColor`, `checkboxVariant` (`box`/`switch`), `checkboxPosition` (`left`/`right`), `gap`                                                                                                                                                                |                                                                                                                                                                                                                                                                                                                                                                    |
-| Other                           | `objectFit` (logo), `contentAlign` (coupon), `customCss` (raw declarations appended), `suggestionStyle` (email typo line), `responsive.tablet` / `responsive.mobile` (partial overrides), `i18n`                                                            | `responsive.mobile` applies on top of `tablet`.                                                                                                                                                                                                                                                                                                                    |
+| Group | Fields | Notes from the renderer |
+| --- | --- | --- |
+| Typography | `fontSize`, `fontWeight`, `fontFamily` + `fontUrl`, `color`, `textAlign`, `lineHeight`, `letterSpacing` | `fontUrl` is any font stylesheet or file URL: a workspace font from branding `fonts[]`, or a Google Fonts CSS2 URL (`https://fonts.googleapis.com/css2?family=Inter:wght@400;600&display=swap`). Prefer the workspace font when the brand has one. Set both keys or neither. |
+| Box | `padding`, `margin`, `width`, `height`, `minWidth`, `maxWidth`, `minHeight`, `maxHeight`, `backgroundColor`, `backgroundImage`, `backgroundSize`, `backgroundPosition`, `borderWidth`, `borderColor`, `borderRadius`, `boxShadow` (button, flex, logo) | `width` on a `text` item becomes `max-width`. A `%`/`vw` width on a non-text item is applied to the item's wrapper. A `height` other than `auto` adds `overflow: auto` (except buttons and Stack Boxes). `borderWidth` without `borderColor` draws a transparent border. `backgroundImage` without `backgroundSize` means `cover`; `backgroundSize: "auto"` tiles. |
+| Child alignment | `alignSelf` (`flex-start`/`center`/`flex-end`/`stretch`) | `alignSelf` makes the wrapper a full-width flex row that positions the item; fill-by-default items (buttons, most inputs, coupon, category, message) then take `width: 100%` unless `width` is set. |
+| Box parent (Container) | `display` (`flex` default, `stack`, `grid`), `flexDirection`, `alignItems`, `justifyContent`, `flexWrap`, `gap`, `rowGap`, `columnGap`, `gridTemplateColumns`, `gridTemplateRows`, `gridTemplateAreas`, `clipContents` | Only read on `flex` and `choice-group`. `clipContents: true` clips children to the Box in every mode (an image inside a rounded card). |
+| Box child | `pin`, `pinOffsetX`, `pinOffsetY`, `stackOrder` (inside a Stack), `gridArea`, `gridSpanColumns`, `gridSpanRows` (inside a Grid) | Ignored when the parent's mode cannot use them. |
+| Options (radio / single-select) | `activeBackground`, `activeColor`, `activeBorderColor`, `optionGap`, `markerSize` | Selected-card colors default to the project primary color. |
+| Checkbox | `checkColor`, `checkboxVariant` (`box`/`switch`), `checkboxPosition` (`left`/`right`), `gap`, `hideTick`; row: `rowBorderWidth`, `rowBorderColor`, `rowBorderStyle`, `rowBorderRadius`, ticked `activeBackground`/`activeColor`/`activeBorderColor` | See `checkbox` style below. |
+| Other | `objectFit` (logo), `contentAlign` (coupon), `customCss` (raw declarations appended), `suggestionStyle` (email typo line), `responsive.tablet` / `responsive.mobile` (partial overrides), `i18n` | `responsive.mobile` applies on top of `tablet`. |
+| Refused | `borderStyle` (borders draw solid), `opacity`, `justifySelf`, style `type`, and any key whose control the editor lacks on that item type | Save and validate answer `not_supported` with the path and what to send instead. |
 
 Every item type also honours `error_style_info` only when it is a `success_message`.
 
@@ -147,29 +151,37 @@ it locked — send the branding text or any placeholder and only style the item.
 sets `action: "submit"`.
 
 **Config.** `label` (required; empty renders "Button"), `action` (required; default when missing
-is `next`). The editor offers six, named as in its dropdown: `next` **Next Page** (or jump to
+is `next`). The editor offers eight, named as in its dropdown: `next` **Next Page** (or jump to
 `targetPageId` when set), `previous` **Previous Page**, `submit` — shown as **Submit & Next Page**
 on any page but the last (records the answers, then advances), **Submit & Close** on the last page
 (records the answers and closes) and plain **Submit** in a preference center (saves the
 preferences), `submit_and_redirect` **Submit & Redirect** (+ `redirectUrl`, http(s) only), `close`
 **Close** (closes without submitting), `redirect` **Redirect to URL** (+ `redirectUrl`; leaves
-without submitting). A preference center offers only `submit` and `submit_and_redirect`.
-`submit_and_next`, `submit_and_page` (+ `targetPageId`) and `skip` are **legacy**: the widget still
-runs them for existing items and the editor labels them "(legacy)", but never write them — `submit`
-already advances when a page follows, a logic rule routes a submit to a specific page, and a page
-nobody needs is deleted rather than skipped; validate warns on each. `startIcon` / `endIcon` +
+without submitting), `scroll_to_section` **Scroll to Section** (+ `targetSectionId`: the `htmlId`
+of a Box on the same page, which must have that `config.htmlId`; smooth-scrolls to it and stops
+below a sticky header, never submits, never counts as a completion — use it for "See pricing"
+style links on a landing page), `go_to_page` **Go to Page** (+ `targetPageId`: another page; a menu link — no submit, no
+validation; on a hosted landing page the address follows; a page behind an access code opens only with
+`openWithoutCode: true`, else the visitor gets the access code page), `open_project` **Open Pop-up** (+
+`targetProjectId`: the `projectId` of a `kind: "popup"` `project-embed` placed on any page of this
+project; opens it at once, ignoring its timing and frequency — give that pop-up a Manual trigger
+for "only on click"; landing pages and preference centers). A preference center offers only
+`submit`, `submit_and_redirect`, `scroll_to_section` and `open_project`.
+`submit_and_next` and `submit_and_page` (+ `targetPageId`) are **legacy**: still run for
+existing items; never write them; `skip` is refused (it does nothing) — `submit` already advances, a
+logic rule routes a submit to a page, an unneeded page is deleted; validate warns on each. `startIcon` / `endIcon` +
 `iconGap`. `i18n` (`label`). `syncToIterable: true` on a `next` button (**Sync data to Iterable**)
-sends the answers collected so far to Iterable and runs the project's Iterable actions when the
-visitor moves on, without submitting. It needs an email field on that page or an earlier one:
-publishing refuses `syncToIterable` on a button before the email field (Iterable has no one to
-update there).
+sends the answers so far to Iterable and runs the project's Iterable actions as the visitor moves
+on, without submitting; publishing refuses it on a button before the email field (Iterable has no
+one to update yet).
 
-**Behaviour.** A page logic rule that matches wins over the button's own destination; the button's
+**Behaviour.** A page logic rule that matches wins over the button's own destination (not over `go_to_page`); the button's
 terminal action (redirect, target page, close) wins over the page's `logic_fallback`. `close` and
-`redirect` skip required-field validation (the visitor is leaving); every other action validates the
+`redirect` skip required-field validation; every other action but
+`go_to_page` validates the
 current page first and runs the email deliverability check. A Submit button whose page has a rule
 routing to a terminal page still submits, then lands on that page. A page with no forward action
-(`next`, `skip`, `submit*`) and no `submitOnSelect` input is a **terminal page**: reaching it after a
+(`next`, `submit*`, `go_to_page`, a countdown with `onEnd: "page"`) and no `submitOnSelect` input is a **terminal page**: reaching it after a
 submit completes the widget. A visit records its answers once, on the first submit: never put a
 Submit on a page before the one that collects the last answers — use `next` there, and keep a
 single Submit at the end.
@@ -190,15 +202,16 @@ background, white text). `alignSelf` positions it; `width` fixes it.
     "fontWeight": "500",
     "borderRadius": "6px",
     "borderWidth": "1px",
-    "borderColor": "brand:Primary",
-    "borderStyle": "solid"
+    "borderColor": "brand:Primary"
   }
 }
 ```
 
 **Constraints.** `redirectUrl` is required for the redirect actions, `targetPageId` for
-`submit_and_page`. Navigation is these `button` items and nothing else: **every page except the
-last needs its own forward button**. Real projects use `next` between pages, one `submit` (or
+`submit_and_page` and `go_to_page`, `targetProjectId` (a placed pop-up) for `open_project`, `targetSectionId` (matching a Box `htmlId` on the same page) for
+`scroll_to_section`; validate warns when it matches none. Navigation is these `button` items and nothing else: **every page except the
+last, a result or thank-you page that asks nothing, and the 404 page needs its own forward
+button**. Real projects use `next` between pages, one `submit` (or
 `submit_and_redirect`) on the page where the form ends, and `close` / `redirect` on a thank-you
 page. The widget accepts one submit per visit, so a `submit` on a page followed by pages that
 collect answers loses those answers — put it on the last page that asks anything and let only a
@@ -210,30 +223,49 @@ no way forward and about `hide_next`.
 ## `input`
 
 **Purpose.** A form field. Editor: Email, Phone, Address, Date, Time, Input, Text Area, Dropdown,
-Checkbox, Single Select (all `type: "input"` with a different `inputType`).
+Checkbox, Single Select, Password (all `type: "input"` with a different `inputType`).
 
 **Config.** `fieldName` (**required**, the key of the answer in the submission and in Iterable
 mappings; unique per project; names starting with `__` are reserved), `inputType`:
 
-| `inputType`                                                         | Renders                            | Notes                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
-| ------------------------------------------------------------------- | ---------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `text`, `textarea`, `number`                                        | native control                     | `validation: { minLength, maxLength, pattern, min, max }`; `number` is checked as a number.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
-| `email`                                                             | native email                       | Format validated; `emailTypoCheck` suggests fixes for common domains (`suggestionStyle` styles the line); the server-side deliverability check can block a domain with no mail server (settings guide).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
-| `tel`                                                               | intl-tel-input with country picker | Value must be a valid E.164 number or the page will not advance. Pair it with an SMS disclaimer `text` item (workspace `legal.sms_disclaimer`).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
-| `url`                                                               | legacy alias of `text`             |                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
-| `date`, `time`                                                      | native pickers                     | Submitted as ISO `YYYY-MM-DD`; `includeTime` gives `YYYY-MM-DDTHH:mm`. `dateFormat` (`auto` = visitor locale, or a preset such as `DD.MM.YYYY`, `MMMM D, YYYY`) and `timeFormat` (`auto`, `hh:mm`, `hh:mm:ss`, `hh:mm:ss.s`, `hh:mm TZD`, `hh:mm:ss TZD`) only change what the visitor sees; `custom` reads the pattern from `dateFormatCustom` (tokens `yy`/`yyyy`, `m`/`mm`/`mmm`/`mmmm`, `d`/`dd`/`ddd`/`dddd` joined by `/`, `.`, `-`, `,` or space — `"dd.mm.yyyy"`, `"dddd, d mmmm yyyy"`) or `timeFormatCustom` (tokens `hh`, `mm`, `ss`, `s`, `TZD`; 24-hour — `"hh.mm"`). The widget paints a custom format in an overlay over the native field, so keep the pattern short. `timeZone` (`visitor` default, `UTC`, IANA name) and `timeValueFormat` (`wall`, `offset`, `utc`, `wall_zone`) decide what is submitted; Iterable reads only `offset` and `utc` as dates. |
-| `radio`, `single-select`, `dropdown` (`select` = legacy `dropdown`) | option cards or a select           | `options: [{ value, label }]`; without options the widget shows "Option 1/2/3". `renderAs` (`button`, `radio`, `tick`, `ab`) picks the card marker; `hoverEffect` (default on). `submitOnSelect` advances (or submits on the last page) as soon as a choice is tapped.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
-| `multiselect`                                                       | cards, several selectable          | Same `options`; submits an array.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
-| `checkbox`                                                          | one consent box                    | The label is `placeholder` (default "Select this option"). `iterableListIds`, `iterableUnsubscribedChannelIds`, `iterableSubscribedMessageTypeIds`, `iterableUnsubscribedMessageTypeIds` apply when checked. Inside a channels group the `_isChannelToggle` / `_iterableChannelId` / `_iterableMessageTypeId` / `checkboxBehavior` fields are managed (see `group`).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| `inputType` | Renders | Notes |
+| --- | --- | --- |
+| `text`, `textarea`, `number` | native control | `validation.rules` (below); `number` is checked as a number. |
+| `email` | native email | Format validated; `emailTypoCheck` suggests fixes for common domains (`suggestionStyle` styles the line); the server-side deliverability check can block a domain with no mail server (settings guide). |
+| `tel` | intl-tel-input with country picker | Value must be a valid E.164 number or the page will not advance. Pair it with an SMS disclaimer `text` item (workspace `legal.sms_disclaimer`). |
+| `url` | legacy alias of `text` | |
+| `password` | masked text box + show/hide | Same `validation.rules` as `text`, plus `accessCode`, which closes every page after this one until the code is right: `{ "type": "accessCode", "codes": ["SPRING2026"], "message": "That code isn't right." }`, 1 to 50 codes, any letter case. Saving keeps only hashes (`salt`, `hashes`), and the field then always counts as required (best-practices guide, section "Field rules"; opening a page without the code: settings guide, section "Pages behind an access code"). Never prefilled: `defaultValue` and `urlPrefillParam` are ignored, the browser is told not to autofill or offer to save it, and going back to its page empties it. No `startIcon` / `endIcon` (the show/hide button takes that space). `doNotStore` defaults to true. |
+| `date`, `time` | native pickers | Submitted as ISO `YYYY-MM-DD`; `includeTime` gives `YYYY-MM-DDTHH:mm`. `dateFormat` (`auto` = visitor locale, or a preset such as `DD.MM.YYYY`, `MMMM D, YYYY`) and `timeFormat` (`auto`, `hh:mm`, `hh:mm:ss`, `hh:mm:ss.s`, `hh:mm TZD`, `hh:mm:ss TZD`) only change what the visitor sees; `custom` reads the pattern from `dateFormatCustom` (tokens `yy`/`yyyy`, `m`/`mm`/`mmm`/`mmmm`, `d`/`dd`/`ddd`/`dddd` joined by `/`, `.`, `-`, `,` or space — `"dd.mm.yyyy"`, `"dddd, d mmmm yyyy"`) or `timeFormatCustom` (tokens `hh`, `mm`, `ss`, `s`, `TZD`; 24-hour — `"hh.mm"`). The widget paints a custom format in an overlay over the native field, so keep the pattern short. `timeZone` (`visitor` default, `UTC`, IANA name) and `timeValueFormat` (`wall`, `offset`, `utc`, `wall_zone`) decide what is submitted; Iterable reads only `offset` and `utc` as dates. |
+| `radio`, `single-select`, `dropdown` (`select` = legacy `dropdown`) | option cards or a select | `options: [{ value, label }]`; without options the widget shows "Option 1/2/3". `optionsSource: { url, itemsPath, labelKey, valueKey }` loads them from an https JSON URL that allows CORS, in the visitor's browser; `options` shows while it loads, if it fails and on hosted pages. `renderAs` (`button`, `radio`, `tick`, `ab`) picks the card marker (`checkbox` is for `multiselect` only); `hoverEffect` (default on). `submitOnSelect` (`single-select` only) advances (or submits on the last page) as soon as a choice is tapped. |
+| `multiselect` | cards, several selectable | Same `options`, `optionsSource`, `renderAs` and `hoverEffect` as `single-select`; a tap toggles a card. `renderAs: "checkbox"` (multiselect only) draws each option as a `checkbox` input row: box and label, no card. Font and text color style labels, the `checkbox` box keys style each box and `markerSize` (not `width`/`height`) sizes it (16px; px/em/rem); card styles and `hoverEffect` do nothing. Submits an array of the picked values in option order (`[]` once every pick is taken back). `required` asks for at least one pick. `defaultValue` lists option values separated by commas (`news,events`); a URL prefill takes the same list or repeats the parameter (`?topics=news&topics=events`); values that name no option are dropped. `submitOnSelect` has no effect, so the page needs a `next` or `submit` button. Logic rules read it with `contains` / `not_contains` (one picked value). Pick limits are `validation.rules` `minSelections` / `maxSelections` / `exactSelections`. |
+| `checkbox` | one consent box | The label is `placeholder` (default "Select this option"). `iterableListIds`, `iterableUnsubscribedChannelIds`, `iterableSubscribedMessageTypeIds`, `iterableUnsubscribedMessageTypeIds` apply when checked. Inside a channels group the `_isChannelToggle` / `_iterableChannelId` / `_iterableMessageTypeId` / `checkboxBehavior` fields are managed (see `group`). |
 
-Shared: `placeholder`, `required`, `defaultValue` (never overwrites what the visitor typed),
-`urlPrefillParam` (a query parameter allowed to override `defaultValue`; values are capped at 512
-chars and dates must be real ISO dates), `startIcon` / `endIcon` + `iconGap` (text-like inputs
-only), `i18n` (`placeholder`, `options` labels by value).
+Shared: `placeholder`, `required` (`requiredMessage` replaces its built-in error), `defaultValue`
+(never overwrites what the visitor typed), `urlPrefillParam` (a query parameter allowed to override
+`defaultValue`; values are capped at 512 chars and dates must be real ISO dates), `startIcon` /
+`endIcon` + `iconGap` (text-like inputs only), `doNotStore` (not on `checkbox`; rules and logic use the answer; never
+saved, synced or sent to webhooks), `i18n` (`placeholder`, `options` labels by value,
+`requiredMessage`, rule messages under `rules` by rule id).
+
+`validation.rules` is an ordered list of answer rules, such as `{ "id": "r_1", "type": "minLength",
+"value": 2, "message": "Use at least {value} characters." }`: length, text (`contains`, `oneOf` …),
+`pattern`, character, email domain, number, date and access code rules, each on the input types that can use it.
+The widget runs them after the field's own format check; the first that fails shows its `message`
+(`{value}` becomes the value) or a built-in line in the visitor's language. Every type with its
+value and inputs: best-practices guide, section "Field rules", and the schema part `field_rules`.
+The older `pattern`, `minLength`, `maxLength`, `min` and `max` still run; write `rules` instead.
+Validate and save warn about rules the widget skips or no answer can pass.
 
 **Style.** Inherits `input_*` project defaults (padding 10px, 16px, radius 6px, `#1f2937` text,
 1px `#d1d5db` border). Text-like inputs, dropdown, radio, single-select and multiselect fill their
 row by default. Checkbox styles: `checkColor`, `checkboxVariant`, `checkboxPosition`, `gap`.
+On a checkbox, `width`, `height`, `borderWidth`, `borderRadius` and `borderColor` style the tick
+box, not the row: `width` + `height` size it (16px; a px, em or rem length, anything else keeps
+16px), `borderWidth` (1px) and `borderRadius` (4px; a `switch` track is always a pill) shape it,
+and `borderColor` paints both its border and its checked fill, so a pale value hides the tick. The
+label row takes `padding` and `backgroundColor`; `rowBorderWidth`/`Color`/`Style` (solid)/`Radius`
+frame it as a pill or card, `activeBackground`, `activeColor`, `activeBorderColor` restyle it
+while ticked, and `hideTick: true` hides the box (still focusable) so the row alone shows the state.
 
 ```json
 {
@@ -251,7 +283,6 @@ row by default. Checkbox styles: `checkColor`, `checkboxVariant`, `checkboxPosit
     "fontSize": "16px",
     "borderRadius": "6px",
     "borderWidth": "1px",
-    "borderStyle": "solid",
     "backgroundColor": "#ffffff"
   }
 }
@@ -402,40 +433,20 @@ project without one is listed as a **landing page**.
 
 ## `checkbox-group`
 
-**Purpose.** A labelled list of plain checkboxes. **Not offered by the editor palette any more**
-(legacy items still render). Prefer one `checkbox` input per consent, or a channels `group`.
-
-**Config.** `label`, `options: [{ id, label, value, checked? }]`, `i18n` (`label`, option labels by
-id). Answers are keyed by the **item id**, not a `fieldName`, so logic rules and Iterable mappings
-cannot read them by name.
-
-```json
-{
-  "type": "checkbox-group",
-  "parent_id": null,
-  "config": {
-    "label": "Topics",
-    "options": [
-      { "id": "o1", "label": "Product news", "value": "news" },
-      { "id": "o2", "label": "Events", "value": "events", "checked": true }
-    ]
-  },
-  "style_info": {}
-}
-```
-
-**Constraints.** Renders with fixed inner spacing; only the outer box and typography styles apply.
-No Iterable dependency, no validation.
+**Legacy, refused on save.** A list of checkboxes is an `input` with `inputType: "multiselect"`
+and `renderAs: "checkbox"`. A project that already holds a `checkbox-group` keeps it, with a
+warning, as long as its id stays the same.
 
 ## `preference-category`
 
-**Purpose.** A heading plus optional description used to title a section of a preference center.
+**Purpose.** A heading used to title a section of a preference center.
 Editor: Category. **Not offered by the current palette**; use a `text` heading instead for new
 work.
 
-**Config.** `title` (default "Category"), `description`, `i18n`.
+**Config.** `title` (default "Category"), `i18n`. `description` (a muted paragraph below) is
+refused on a new item, the editor has no control for it: add a `text` item instead.
 
-**Behaviour.** Renders a bold `h3` and a smaller muted paragraph, fills its row by default. It has
+**Behaviour.** Renders a bold `h3`, fills its row by default. It has
 **no Iterable dependency** in the widget — it is static text (contrary to older notes that said it
 required an Iterable connection).
 
@@ -444,8 +455,7 @@ required an Iterable connection).
   "type": "preference-category",
   "parent_id": null,
   "config": {
-    "title": "Newsletters",
-    "description": "Choose what lands in your inbox."
+    "title": "Newsletters"
   },
   "style_info": { "fontSize": "18px", "margin": "16px 0 8px" }
 }
@@ -492,6 +502,7 @@ submitted by Jule** (visitors' answers go nowhere and reach no integration). Use
 | `<a>` call to action, `<button>` | `button` (`action` redirect / next / submit) |
 | `<input>`, `<select>`, `<textarea>`, `<form>` | `input` items + a `button` with a submit action |
 | `<section>`, `<div>` layout, columns, overlaps | `flex` Box with `display` flex / grid / stack |
+| a slider, carousel, swiper | `carousel` with one child per slide |
 | `<svg>` from the workspace icon library | `icon` |
 
 `validate_project_document` and every save warn when a block holds page content or form controls.
@@ -573,13 +584,18 @@ page with the submit button, or use a second page for a full thank-you screen in
 | ---------------------------- | ---------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `flex` (default when absent) | in a row or column                       | `flexDirection` (default column; `row-reverse` keeps the row sizing rules), `alignItems`, `justifyContent`, `flexWrap`, `gap` / `rowGap` / `columnGap`                                                          | `alignSelf`, `width`                                                                                                                                                                                        |
 | `stack`                      | layered in one cell, top-left by default | `clipContents` (clip children that bleed past the edges)                                                                                                                                                        | `pin` (nine anchors), `pinOffsetX` / `pinOffsetY` (CSS lengths, negative bleeds outward), `stackOrder` (0–99 z-order). Pinned children respect the Box padding; offsets are visual and never change layout. |
-| `grid`                       | CSS grid                                 | `gridTemplateColumns` (`"1fr 1fr"` is the editor default), `gridTemplateRows`, `gridTemplateAreas` (one row per line, `.` for empty, no quotes), `alignItems`, `justifyContent`, `gap` / `rowGap` / `columnGap` | `gridArea` (wins over spans), `gridSpanColumns`, `gridSpanRows`, `justifySelf`                                                                                                                              |
+| `grid`                       | CSS grid                                 | `gridTemplateColumns` (`"1fr 1fr"` is the editor default), `gridTemplateRows`, `gridTemplateAreas` (one row per line, `.` for empty, no quotes), `alignItems`, `justifyContent`, `gap` / `rowGap` / `columnGap` | `gridArea` (wins over spans), `gridSpanColumns`, `gridSpanRows`                                                                                                                              |
 
 Responsive overrides (`style_info.responsive.mobile.gridTemplateColumns: "1fr"`) are the usual
 way to stack a grid on phones. A `tel` input and its linked SMS disclaimer share one grid cell.
 
-**Config.** `htmlId` — DOM id so header links like `<a href="#pricing">` scroll to the Box (the
-widget renders in a shadow root, so native `#id` navigation needs this).
+**Config.** `htmlId` — DOM id so header links like `<a href="#pricing">` and Scroll to Section
+buttons scroll to the Box (the widget renders in a shadow root, so native `#id` navigation needs
+this). `savedSection` (`id`,
+`name`) marks a Box inserted from a saved section in the editor; it is a label only, so leave it as
+it is and never add one. `savedSectionSlot: true` marks a "Saved Section" item, a Box whose content
+the user picks from their saved sections in the editor; leave it as it is and never add one. Items
+inside it carry `config.sectionItemId`, which links their styles to the saved section; keep it.
 
 **Style.** All box fields. A Box with `margin` and no `width` gets `width: auto` so right margins
 work; an explicit `width` also stops it growing. A Box takes its height from its children unless
@@ -634,6 +650,74 @@ with a pinned child
 **Constraints.** Use placeholder ids so children can reference the Box in the same save. Do not
 put a `group` channels element inside a Box unless the editor would (it works, but the reconcile
 pass treats channel items as managed).
+
+## `carousel`
+
+**Purpose.** A slider. Editor: Carousel. Every direct child (`parent_id` = the carousel's id) is one
+slide, in `items` order, and any item can be a slide; use a `flex` Box as the slide when a slide
+holds several items (image + heading + button). Inputs inside slides submit like any other field,
+and a failed field on a hidden slide brings that slide into view.
+
+**Config.** Behaviour lives in `config`, not `style_info`:
+
+- `layout` — `perView` (slides visible; `1.2` shows part of the next), `rows`, `step` (slides
+  per move or `"view"`), `gap`, `peek` (edge padding), `height` (required for
+  `direction: "vertical"`), `align` (`start` / `center`).
+- `effect` — `slide` (default), `fade`, `zoom`, `zoom-out`, `flip`, `blur`; with `speedMs` and
+  `easing` (`ease`, `ease-in-out`, `linear`, `spring`). Effects other than `slide` swap a whole
+  view and round `perView` down.
+- `loop` — `none` (default), `rewind`, `infinite`; `startIndex`; `draggable` (swipe, default on).
+- `autoplay` — `enabled`, `delayMs`, `pauseOnHover`, `stopOnInteraction`, `pauseButton` (a
+  visible pause / play button beside the dots). Off for visitors who
+  prefer reduced motion.
+- `dots` — `enabled`, `style` (`dots`, `pills`, `lines`, `numbers`, `fraction`, `progress`),
+  `position` (`below`, `overlay-bottom`, `overlay-top`), `align`, `size`, `gap`, `color`,
+  `activeColor`.
+- `arrows` — `enabled`, `icon` (`chevron`, `arrow`, `caret`, `custom` + `customIcon`),
+  `position` (`sides-inside`, `sides-outside`, `bottom-left`, `bottom-center`, `bottom-right`),
+  `size`, `iconColor`, `background`, `radius`, `borderWidth`, `borderColor`, `hideAtEdges`.
+- `label`, `prevLabel`, `nextLabel` — accessible names of the carousel and its two buttons
+  (translatable per locale like any text); `htmlId`, `title` as on `flex`.
+- `responsive.tablet` / `responsive.mobile` — any of the settings above, only what differs:
+  tablet starts from desktop, mobile from tablet, nested objects merge field by field.
+
+Colors take hex or `brand:` references. Change only what the brief asks for; every field has a
+sensible default (one slide per view, slide effect, dots below, arrows on the sides).
+
+**Style.** The carousel's own box (`padding`, `backgroundColor`, `borderRadius`, `width`, …) is in
+`style_info` as on any item; slides size themselves from `layout`, so do not give slides a `width`.
+
+```json
+{
+  "id": "reviews",
+  "type": "carousel",
+  "parent_id": null,
+  "config": {
+    "layout": { "perView": 3, "gap": "24px" },
+    "loop": "infinite",
+    "autoplay": { "enabled": true, "delayMs": 5000 },
+    "dots": { "style": "pills", "activeColor": "brand:Primary" },
+    "responsive": {
+      "tablet": { "layout": { "perView": 2 } },
+      "mobile": { "layout": { "perView": 1.15, "peek": "16px" }, "arrows": { "enabled": false } }
+    }
+  }
+}
+```
+
+with slides
+
+```json
+{ "id": "review-1", "type": "flex", "parent_id": "reviews", "style_info": { "padding": "24px", "borderRadius": "12px", "backgroundColor": "#f5f5f5" } }
+```
+
+**Constraints.** At least two slides. Do not put a carousel inside another carousel (their swipes
+compete). `validate_project_document` warns when a device leaves the carousel with no way to move
+or a vertical carousel without `layout.height`.
+
+## `choice-group`
+
+One pick from Box cards: each direct `flex` child with `config.choiceValue` is an option holding only text, logo, icon or Boxes. The group's `active*` styles mark the pick. `submitOnSelect` advances on click, tap or Space.
 
 ## `coupon`
 
@@ -758,3 +842,44 @@ is the inner markup, `viewBox` as stored); `altText` (empty keeps it `aria-hidde
 **Constraints.** Renders nothing without `icon.svg`. The SVG is a snapshot: re-uploading the library
 icon later does not change items already using it. Icons not in the workspace library cannot be
 referenced; use an `html-block` with inline SVG for one-offs.
+
+## `countdown`
+
+Live timer: `mode` `fixed` (`endLocal`, `timeZone`, `repeat`) or `evergreen` (`durationSeconds` from each visitor's first view, `restart`). `hideDays`/`hideSeconds`. `onEnd`: hide, `endText` or page. Look per device: `digits` (`strike`), `box` (`shadowColor`), `labels`, `separator`, `ended`.
+
+## `social-links`
+
+Network buttons. `mode` `follow` (each link's `url`: https on that network's domain, or `mailto:`) or `share` (no urls; blank `shareUrl` shares the visitor's page without query or hash). Official marks built in (only `size`, color, `invert` change them); `showLabels`, `nativeShare`. Look per device.
+
+## `progress`
+
+Quiz bar and label inside a Box. Same numbers as `progress_bar`, own style fields. A page with one skips the card bar.
+
+## `project-embed`
+
+Another project of this workspace as a page element; landing pages and preference centers only.
+Editor: Pop-up and Inline Form tiles under Jule Projects. `config`: `projectId`, `kind`, `name`
+(layer label, not rendered). `kind: "popup"` takes a pop-up, banner or bubble: it starts when its
+page is shown, opens by its own show rules and takes no space. Moving to a page that does not place
+it stops it, and coming back starts it again by its own rules, as a direct visit would; to keep it
+on every page, place it on each (it keeps running between them). `kind: "inline"` takes an inline form and renders it in place; the same form can sit on a page more than once (hero and footer) and counts once: one view, one submission, and once one copy is submitted the others show the same result. Each
+keeps its own show rules, leads and analytics and shows its published version; a pop-up's page
+rules must include this page's address. Changes go live when this page is published. Publishing
+refuses: no `projectId`, one outside the workspace or deleted, this project itself, the wrong kind,
+more than 5 different pop-ups or 5 inline forms, an
+`open_project` button whose `targetProjectId` is not a placed pop-up. A paused or unpublished target
+publishes but does not show; validate and save say so. An embedded pop-up is an ordinary workspace
+pop-up, so the workspace snippet also shows it on the user's own site: to keep it to this page give
+it a Website URL condition (`referring_url` contains this page's address, the `hosted_page.url` of
+`jule://projects/{id}/embed`) or a Manual trigger opened by the button. Previews leave Pop-up
+elements out (they take no space) and draw an Inline Form element as an "Inline form" card (the
+dashboard editor shows the form itself); preview the pop-up or form by its own id with
+`preview_project`.
+
+```json
+{ "type": "project-embed", "parent_id": null, "config": { "projectId": "<pop-up id from list_projects>", "kind": "popup", "name": "Welcome" } }
+```
+
+## `sms-code`
+
+Code boxes of the SMS Code page (`otp` mode); details in its schema part.
