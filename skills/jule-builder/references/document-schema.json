@@ -180,7 +180,11 @@
         },
         "hide_progress": {
           "type": "boolean",
-          "description": "Legacy; the widget renders no progress indicator today, so this has no effect."
+          "description": "Legacy and ignored; use `progress_bar`."
+        },
+        "progress_bar": {
+          "$ref": "#/definitions/ProgressBarStyle",
+          "description": "Quiz progress bar and label (see `ProgressBarStyle`), off unless `enabled`. It counts question pages in `pages` order; forward skip rules keep the authored position, and a quiz that loops back draws no bar. Use it instead of a \"Question 3 of 5\" text item."
         },
         "hide_previous": {
           "type": "boolean",
@@ -216,7 +220,7 @@
         },
         "background_image": {
           "type": "string",
-          "description": "Card background image URL."
+          "description": "Card background image URL, shown when `background_type` is `image`. A gradient goes in `background_color`."
         },
         "background_object_fit": {
           "type": "string",
@@ -270,7 +274,7 @@
         },
         "left_column_image": {
           "type": "string",
-          "description": "2-column: left column background image URL."
+          "description": "2-column: left column background image URL. A gradient goes in `left_column_bg`."
         },
         "left_column_bg_type": {
           "type": "string",
@@ -296,7 +300,7 @@
         },
         "right_column_image": {
           "type": "string",
-          "description": "2-column: right column background image URL."
+          "description": "2-column: right column background image URL. A gradient goes in `right_column_bg`."
         },
         "right_column_bg_type": {
           "type": "string",
@@ -395,6 +399,14 @@
           "type": "string",
           "description": "Close button padding."
         },
+        "close_button_position": {
+          "type": "string",
+          "enum": [
+            "right",
+            "left"
+          ],
+          "description": "Which top corner holds the close button: `right` (default, also when absent) or `left`."
+        },
         "overlay_opacity": {
           "type": "number",
           "description": "Legacy backdrop dimness behind a popup, 0–100 percent of black (default 0). Ignored when overlay_color is set; the editor keeps it mirrored to overlay_color's alpha."
@@ -406,6 +418,89 @@
         "overlay_color": {
           "type": "string",
           "description": "Backdrop color behind a popup as #rrggbbaa — the alpha byte is the dimness (#00000080 = 50%). A 6-digit hex is fully opaque and hides the site. Omit for the editor default (no backdrop)."
+        },
+        "popup_open_animation": {
+          "type": "string",
+          "enum": [
+            "none",
+            "fade",
+            "slide-up",
+            "slide-down",
+            "slide-left",
+            "slide-right",
+            "zoom-in",
+            "zoom-out",
+            "bounce"
+          ],
+          "description": "Popup and bubble display modes only: how the card enters when it opens. Default `none` (appears at once). Add one only when the brief asks for motion."
+        },
+        "popup_close_animation": {
+          "type": "string",
+          "enum": [
+            "none",
+            "fade",
+            "slide-up",
+            "slide-down",
+            "slide-left",
+            "slide-right",
+            "zoom-in",
+            "zoom-out"
+          ],
+          "description": "Popup and bubble display modes only: how the card leaves when it closes. Default `none` (disappears at once)."
+        },
+        "popup_animation_ms": {
+          "type": "number",
+          "description": "Length of the popup open and close animations in ms, 150–800 (default 300). The backdrop fades over the same time."
+        },
+        "popup_attention_animation": {
+          "type": "string",
+          "enum": [
+            "none",
+            "bounce",
+            "flash",
+            "pulse",
+            "rubber-band",
+            "shake-x",
+            "shake-y",
+            "head-shake",
+            "swing",
+            "tada",
+            "wobble",
+            "heart-beat",
+            "ringing",
+            "float-top",
+            "float-right",
+            "float-bottom",
+            "float-left"
+          ],
+          "description": "Every display mode and the teaser: a looping effect that draws the eye to the card (and the teaser) once it is on screen. Stops for good at the visitor's first click, tap or keypress inside. Default `none`. Add one only when the brief asks for it."
+        },
+        "popup_attention_delay_s": {
+          "type": "number",
+          "description": "Seconds to wait after the card (or teaser) appears before the first attention effect; 0–10, default 0.",
+          "minimum": 0,
+          "maximum": 10
+        },
+        "popup_attention_speed": {
+          "type": "string",
+          "enum": [
+            "slow",
+            "normal",
+            "fast"
+          ],
+          "description": "How fast one attention effect plays: `slow` (1.5 s), `normal` (1 s, default) or `fast` (0.6 s)."
+        },
+        "popup_attention_repeat": {
+          "type": "integer",
+          "description": "How many times the attention effect plays: 0 = until the visitor interacts (default), or 1–4.",
+          "minimum": 0,
+          "maximum": 4
+        },
+        "popup_attention_repeat_delay_s": {
+          "type": "number",
+          "description": "Seconds between two attention effects; 0–10, default 2.",
+          "minimum": 0,
+          "maximum": 10
         },
         "mobile_hide_left_column": {
           "type": "boolean",
@@ -500,7 +595,7 @@
         },
         "seo_page_title": {
           "type": "string",
-          "description": "Hosted page `<title>`."
+          "description": "Hosted page `<title>`. Empty: page 1's title (not a default \"Page 1\"), then the project name."
         },
         "seo_meta_description": {
           "type": "string",
@@ -513,6 +608,26 @@
         "seo_og_image_url": {
           "type": "string",
           "description": "Hosted page Open Graph image URL."
+        },
+        "seo_noindex": {
+          "type": "boolean",
+          "description": "Landing page: hide page 1 from search engines (`noindex`) and leave it out of the domain's sitemap.xml, for a page only people from an ad or email should reach. Later pages use `settings_config.page_meta[pageId].seo_noindex`."
+        },
+        "page_loader_enabled": {
+          "type": "boolean",
+          "description": "Hosted page: show a loading indicator until the page has rendered. Unset counts as on."
+        },
+        "page_loader_type": {
+          "type": "string",
+          "enum": [
+            "bar",
+            "spinner"
+          ],
+          "description": "Hosted page loading indicator: a thin bar along the top edge or a spinner in the middle. Unset counts as `bar`."
+        },
+        "page_loader_color": {
+          "type": "string",
+          "description": "Hosted page loading indicator color (hex). Unset uses `primary_color`."
         },
         "notification_enabled": {
           "type": "boolean",
@@ -635,7 +750,7 @@
         },
         "sms_waiting_text": {
           "type": "string",
-          "description": "Reply by text waiting screen: body. Default \"We sent you a text. Reply Y to confirm and unlock your code.\"."
+          "description": "Reply by text waiting screen: body. Default \"We sent you a text. Reply Y to confirm and unlock your code.\" with a coupon, \"We sent you a text. Reply Y to confirm.\" without one."
         },
         "sms_waiting_footnote": {
           "type": "string",
@@ -647,7 +762,7 @@
         },
         "sms_after_wait_text": {
           "type": "string",
-          "description": "Waiting screen text once the reveal window has ended. Default \"Still waiting? Reply Y whenever you're ready and we'll text you your code.\"."
+          "description": "Waiting screen text once the reveal window has ended. Default \"Still waiting? Reply Y whenever you're ready and we'll text you your code.\" with a coupon, \"Still waiting? Reply Y whenever you're ready.\" without one."
         },
         "sms_no_code_text": {
           "type": "string",
@@ -869,6 +984,14 @@
           "type": "number",
           "description": "Enter a code screen: height of each digit box in px. Default 48."
         },
+        "sms_screen_position": {
+          "type": "string",
+          "enum": [
+            "top",
+            "center"
+          ],
+          "description": "Where every text-confirmation screen sits. `top` (default): at the top of the form area. `center`: a pop-up keeps the form's height and centers the screen in it; a landing page centers it on the page between header and footer."
+        },
         "i18n": {
           "type": "object",
           "additionalProperties": {
@@ -882,6 +1005,202 @@
       },
       "additionalProperties": false,
       "description": "Project-level appearance: the card, its background and overlay, default typography of titles / text / buttons / inputs, the two-column layout, close button, submit notification, and preference-center chrome. Values are CSS strings unless noted; colors may be `brand:` references."
+    },
+    "ProgressBarStyle": {
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "description": "Turns progress on; false or absent draws nothing."
+        },
+        "show_bar": {
+          "type": "boolean",
+          "description": "Draws the bar; default true. False with a label shows the label alone."
+        },
+        "show_label": {
+          "type": "boolean",
+          "description": "Draws the label. Absent: while `label_text` is set. True: `label_text`, or {current}/{total} while it is empty. False: none."
+        },
+        "color": {
+          "type": "string",
+          "description": "Fill color; falls back to `primary_color`."
+        },
+        "track_color": {
+          "type": "string",
+          "description": "Track (unfilled) color."
+        },
+        "style": {
+          "type": "string",
+          "enum": [
+            "bar",
+            "rounded",
+            "segments",
+            "dots"
+          ],
+          "description": "`bar` (default), `rounded`, `segments` or `dots` (one cell or dot per question)."
+        },
+        "thickness": {
+          "type": "number",
+          "description": "Thickness in px, 2 to 16; default 4."
+        },
+        "width": {
+          "type": "number",
+          "description": "Bar width as a percent of the card, 10 to 100; default 100."
+        },
+        "bar_align": {
+          "type": "string",
+          "enum": [
+            "left",
+            "center",
+            "right"
+          ],
+          "description": "Where a bar narrower than 100% sits: `left`, `center` (default) or `right`."
+        },
+        "position": {
+          "type": "string",
+          "enum": [
+            "card-top",
+            "body",
+            "above-content",
+            "below-content"
+          ],
+          "description": "`card-top` (default, on the card's top edge), `body` (in the content, between items; `page_placements` sets where per page) or `below-content`. `above-content` is the old name of `body`."
+        },
+        "page_placements": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/definitions/ProgressPlacement"
+          },
+          "description": "With `position: body`, where the bar sits on each page, keyed by page id: before or after a top-level item. A page without an entry, or whose item is gone, shows it above the first item."
+        },
+        "label_text": {
+          "type": "string",
+          "description": "Label text with `{current}`, `{total}` and `{percent}`."
+        },
+        "label_position": {
+          "type": "string",
+          "enum": [
+            "above",
+            "below"
+          ],
+          "description": "Label `below` the bar (default) or `above` it."
+        },
+        "label_size": {
+          "type": "number",
+          "description": "Label font size in px, 10 to 32; default 13."
+        },
+        "label_color": {
+          "type": "string",
+          "description": "Label color; default is the body text color."
+        },
+        "label_weight": {
+          "type": "string",
+          "enum": [
+            "400",
+            "500",
+            "600",
+            "700"
+          ],
+          "description": "Label font weight; default `500`."
+        },
+        "label_align": {
+          "type": "string",
+          "enum": [
+            "left",
+            "center",
+            "right"
+          ],
+          "description": "Label alignment; default `center`."
+        },
+        "label_font_family": {
+          "type": "string",
+          "description": "Label font family; default the card font."
+        },
+        "label_font_url": {
+          "type": "string",
+          "description": "Font file or stylesheet URL for `label_font_family` when it is a custom or Google font."
+        },
+        "label_letter_spacing": {
+          "type": "number",
+          "description": "Label letter spacing in px, -5 to 20; default normal."
+        },
+        "label_line_height": {
+          "type": "number",
+          "description": "Label line height in px, 8 to 64; default normal."
+        },
+        "margin_top": {
+          "type": "number",
+          "description": "Space above the bar in px, 0 to 64; default 0."
+        },
+        "margin_bottom": {
+          "type": "number",
+          "description": "Space below the bar in px, 0 to 64; default 0."
+        },
+        "margin_right": {
+          "type": "number",
+          "description": "Space right of the bar in px, 0 to 64; default 0."
+        },
+        "margin_left": {
+          "type": "number",
+          "description": "Space left of the bar in px, 0 to 64; default 0."
+        },
+        "label_margin_top": {
+          "type": "number",
+          "description": "Space above the label in px, 0 to 64; default 8 below the bar, 0 above it."
+        },
+        "label_margin_bottom": {
+          "type": "number",
+          "description": "Space below the label in px, 0 to 64; default 0 below the bar, 8 above it."
+        },
+        "label_margin_right": {
+          "type": "number",
+          "description": "Space right of the label in px, 0 to 64; default 16."
+        },
+        "label_margin_left": {
+          "type": "number",
+          "description": "Space left of the label in px, 0 to 64; default 16."
+        },
+        "start_page_id": {
+          "type": "string",
+          "description": "Page id progress starts on; default the first page. Earlier pages show none and are not counted."
+        },
+        "end_page_id": {
+          "type": "string",
+          "description": "Page id progress ends on; default the last page before the result pages; a result page here shows a full bar."
+        }
+      },
+      "required": [
+        "enabled"
+      ],
+      "additionalProperties": false,
+      "description": "Quiz progress: a bar and a label, one per project."
+    },
+    "ProgressPlacement": {
+      "type": "object",
+      "properties": {
+        "anchor_id": {
+          "type": "string",
+          "description": "Id of a top-level item on that page. Without it the bar sits at the top of the content, or of the `side` column."
+        },
+        "placement": {
+          "type": "string",
+          "enum": [
+            "before",
+            "after"
+          ],
+          "description": "`before` or `after` that item."
+        },
+        "side": {
+          "type": "string",
+          "enum": [
+            "left",
+            "right"
+          ],
+          "description": "In a 2-column popup, the column it sits in: `left` (default) or `right`."
+        }
+      },
+      "additionalProperties": false,
+      "description": "Where the progress bar sits on one page with `position: body`."
     },
     "ResponsiveStyleConfig": {
       "type": "object",
@@ -907,7 +1226,7 @@
       "properties": {
         "action": {
           "$ref": "#/definitions/IterableActions",
-          "description": "Legacy single Iterable action; prefer `iterable_integration.actions`."
+          "description": "Legacy, not read; use `iterable_integration.actions`."
         },
         "trigger_type": {
           "type": "string",
@@ -953,6 +1272,10 @@
           "$ref": "#/definitions/DisplayFrequencyConfig",
           "description": "Display frequency per visitor."
         },
+        "follow_up": {
+          "$ref": "#/definitions/FollowUpConfig",
+          "description": "One more automatic show after the visitor closes the popup. Off when absent."
+        },
         "iterable_integration": {
           "$ref": "#/definitions/IterableIntegration",
           "description": "Iterable behaviour on submit."
@@ -992,6 +1315,14 @@
           },
           "description": "Editor canvas positions of the logic nodes, keyed by page id (layout only)."
         },
+        "open_without_code": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "boolean",
+            "const": true
+          },
+          "description": "Pages that open without the access code (\"Open without code\"), keyed by page id: `{ \"<page-id>\": true }`. Every page after a page with an `accessCode` rule is closed until the visitor passes the code; a page listed here opens anyway, by any route. Opens only that page. Leave a page out to keep it closed."
+        },
         "page_iterable_fields": {
           "type": "object",
           "additionalProperties": {
@@ -1008,6 +1339,10 @@
             "$ref": "#/definitions/PageIterableActions"
           },
           "description": "Per-page Iterable actions, keyed by page id."
+        },
+        "page_meta": {
+          "$ref": "#/definitions/PageMeta",
+          "description": "Landing pages only: each page after the first gets its own address and may override the project's SEO, keyed by page id. Saving fills in missing paths from the page titles."
         },
         "localeConfig": {
           "$ref": "#/definitions/LocaleConfig",
@@ -1288,12 +1623,44 @@
       "additionalProperties": false,
       "description": "How often a popup shows to the same visitor."
     },
+    "FollowUpConfig": {
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "description": "After the visitor closes the popup, show it once more in the same visit: when they are past half the page, or on desktop when they start to leave. At most two automatic shows per visit, none after a submit, and no effect when the display frequency allows only one show."
+        },
+        "cooldown_seconds": {
+          "type": "number",
+          "description": "Seconds after the close before the second show can happen. Default 30.",
+          "minimum": 0,
+          "maximum": 1800
+        },
+        "moments": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/FollowUpMoment"
+          },
+          "description": "Which moments can bring it back: `scroll` (past half the page) and `exit` (desktop only, starting to leave). Both when absent or empty."
+        }
+      },
+      "additionalProperties": false,
+      "description": "One more automatic show after the visitor closes the popup."
+    },
+    "FollowUpMoment": {
+      "type": "string",
+      "enum": [
+        "scroll",
+        "exit"
+      ],
+      "description": "A moment that can bring the popup back after a close."
+    },
     "IterableIntegration": {
       "type": "object",
       "properties": {
         "enabled": {
           "type": "boolean",
-          "description": "Send submissions to Iterable."
+          "description": "Not read when a visitor submits: `actions` decides what runs."
         },
         "api_key": {
           "type": "string",
@@ -1379,7 +1746,7 @@
         },
         "action": {
           "$ref": "#/definitions/IterableActions",
-          "description": "Legacy single action; prefer `actions`."
+          "description": "Legacy, not read; use `actions`."
         },
         "actions": {
           "type": "array",
@@ -1393,15 +1760,15 @@
           "items": {
             "$ref": "#/definitions/IterableFieldMapping"
           },
-          "description": "Legacy mappings applied to every action; prefer the per-action lists."
+          "description": "Legacy, not read; use `update_profile_mappings` / `track_event_mappings`."
         },
         "send_on_complete": {
           "type": "boolean",
-          "description": "Send only when the whole form is completed (default) rather than per page."
+          "description": "Not read: the actions run on submit; per-page writes and events use `page_iterable_actions`."
         },
         "send_on_question": {
           "type": "string",
-          "description": "Page id after which to send when not sending on complete."
+          "description": "Not read."
         },
         "preference_center_enabled": {
           "type": "boolean",
@@ -1423,7 +1790,7 @@
         },
         "use_token_validation": {
           "type": "boolean",
-          "description": "Preference center: require a signed token in the URL to identify the visitor."
+          "description": "Not read: a preference center always requires a signed link (`?email=…&hash=…`)."
         },
         "token_secret": {
           "type": "string",
@@ -1453,6 +1820,13 @@
           "description": "Seconds the page waits for the SMS confirmation before showing the \"after the wait\" copy; 30–300, default 120.",
           "minimum": 30,
           "maximum": 300
+        },
+        "sms_confirmed_page_id": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Id of a page of this project to open once the number is confirmed (Reply Y or the right code) on a form without a coupon, instead of the \"you're subscribed\" message. Unset, or a page that no longer exists, keeps the message."
         },
         "unsubscribe_list_ids": {
           "type": "array",
@@ -1519,7 +1893,7 @@
         },
         "value": {
           "type": "string",
-          "description": "Value; may use `{{fieldName}}` placeholders."
+          "description": "Value, sent exactly as written: `{{…}}` placeholders are not filled in."
         },
         "group": {
           "type": "string",
@@ -1756,7 +2130,7 @@
         },
         "bubble_bg_image_url": {
           "type": "string",
-          "description": "Bubble background image URL."
+          "description": "Bubble background image URL. A gradient goes in `bubble_icon_bg_color`."
         },
         "bubble_margin_top": {
           "type": "number",
@@ -1897,6 +2271,87 @@
         "teaser_after_signup_font_url": {
           "type": "string",
           "description": "Code-state font file URL."
+        },
+        "teaser_after_signup_width": {
+          "type": "number",
+          "description": "Code-state pill width (px); unset = Auto, hugs its text plus padding."
+        },
+        "teaser_after_signup_height": {
+          "type": "number",
+          "description": "Code-state pill height (px); unset = Auto, hugs its text plus padding."
+        },
+        "teaser_after_signup_radius_top_left": {
+          "type": "number",
+          "description": "Code-state corner radius (px); default 30."
+        },
+        "teaser_after_signup_radius_top_right": {
+          "type": "number",
+          "description": "Code-state corner radius (px); default 30."
+        },
+        "teaser_after_signup_radius_bottom_right": {
+          "type": "number",
+          "description": "Code-state corner radius (px); default 30."
+        },
+        "teaser_after_signup_radius_bottom_left": {
+          "type": "number",
+          "description": "Code-state corner radius (px); default 30."
+        },
+        "teaser_after_signup_margin_top": {
+          "type": "number",
+          "description": "Code-state distance from the screen edge (px); default 24."
+        },
+        "teaser_after_signup_margin_right": {
+          "type": "number",
+          "description": "Code-state distance from the screen edge (px); default 24."
+        },
+        "teaser_after_signup_margin_bottom": {
+          "type": "number",
+          "description": "Code-state distance from the screen edge (px); default 24."
+        },
+        "teaser_after_signup_margin_left": {
+          "type": "number",
+          "description": "Code-state distance from the screen edge (px); default 24."
+        },
+        "teaser_after_signup_padding_top": {
+          "type": "number",
+          "description": "Code-state inner spacing (px); default 14."
+        },
+        "teaser_after_signup_padding_right": {
+          "type": "number",
+          "description": "Code-state inner spacing (px); default 20."
+        },
+        "teaser_after_signup_padding_bottom": {
+          "type": "number",
+          "description": "Code-state inner spacing (px); default 14."
+        },
+        "teaser_after_signup_padding_left": {
+          "type": "number",
+          "description": "Code-state inner spacing (px); default 20."
+        },
+        "teaser_after_signup_bg_image_url": {
+          "type": "string",
+          "description": "Code-state background image URL. A gradient goes in `teaser_after_signup_bg_color`."
+        },
+        "teaser_after_signup_letter_spacing": {
+          "type": "string",
+          "description": "Code-state letter spacing, e.g. \"1px\"."
+        },
+        "teaser_after_signup_line_height": {
+          "type": "string",
+          "description": "Code-state line height, e.g. \"20px\"."
+        },
+        "teaser_after_signup_text_align": {
+          "type": "string",
+          "enum": [
+            "left",
+            "center",
+            "right"
+          ],
+          "description": "Code-state text alignment; default center."
+        },
+        "teaser_after_signup_show_close_button": {
+          "type": "boolean",
+          "description": "Code-state close ×; default true."
         },
         "success_behavior": {
           "type": "string",
@@ -2257,6 +2712,78 @@
       "additionalProperties": false,
       "description": "What happens in Iterable when the visitor reaches a page."
     },
+    "PageMeta": {
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/definitions/PageMetaEntry"
+      },
+      "description": "Landing page addresses and per-page search settings, keyed by page id."
+    },
+    "PageMetaEntry": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string",
+          "description": "The page's address segment, served at the project's address + `/` + path (`pages.acme.com/offer/windows`, or `pages.acme.com/windows` for a project at the domain root). Up to 63 lowercase letters, numbers and hyphens, starting and ending with a letter or number; reserved words such as `login`, `api` or `admin` are refused. Saving fills it from the page title (\"Windows and Doors\" → `windows-and-doors`, a duplicate gets `-2`). Query strings never belong here: URL parameters go on the link that is shared."
+        },
+        "path_is_manual": {
+          "type": "boolean",
+          "description": "True when `path` was typed by hand: it then stays when the page is renamed. False or absent: the path follows the page title on every save, so set this to true together with your own `path`."
+        },
+        "seo_page_title": {
+          "type": "string",
+          "description": "Browser tab and search result title of this page. Empty: this page's title (not a default \"Page 3\"), then the project's `seo_page_title`, then the project name."
+        },
+        "seo_meta_description": {
+          "type": "string",
+          "description": "Search result description of this page. Empty: the project's `seo_meta_description`."
+        },
+        "seo_og_image_url": {
+          "type": "string",
+          "description": "Image shown when this page's address is shared. Empty: the project's `seo_og_image_url`."
+        },
+        "seo_noindex": {
+          "type": "boolean",
+          "description": "Hide this page from search engines (`noindex`) and leave it out of the domain's sitemap.xml, meant for thank-you pages."
+        },
+        "role": {
+          "$ref": "#/definitions/PageRole",
+          "description": "Marks a page the platform requires: it is kept on every save and the editor offers no Delete or Duplicate for it. `not_found` is the page served for an unknown address."
+        },
+        "linked": {
+          "type": "boolean",
+          "description": "Only on the `not_found` page. Absent or `true`: the page shows the workspace 404 page set in Branding, and a save replaces its items with that version. `false`: this project keeps its own items."
+        },
+        "i18n": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/definitions/PageMetaLocaleSeo"
+          },
+          "description": "This page's search text per locale code; a missing field falls back to the page, then the project."
+        }
+      },
+      "additionalProperties": false,
+      "description": "The address and search settings of one page of a landing page, after the first. Page 1 has no entry: it is served at the project's address and uses the project's SEO fields in `style_config`."
+    },
+    "PageRole": {
+      "type": "string",
+      "const": "not_found"
+    },
+    "PageMetaLocaleSeo": {
+      "type": "object",
+      "properties": {
+        "seo_page_title": {
+          "type": "string",
+          "description": "Browser tab and search result title of this page in this language."
+        },
+        "seo_meta_description": {
+          "type": "string",
+          "description": "Search result description of this page in this language."
+        }
+      },
+      "additionalProperties": false,
+      "description": "Search text of one page in one language; an empty field uses the page's base text."
+    },
     "LocaleConfig": {
       "type": "object",
       "properties": {
@@ -2299,7 +2826,7 @@
         },
         "title": {
           "type": "string",
-          "description": "Page title (shown in the editor and progress indicator)."
+          "description": "Page title (shown in the editor; visitors do not see it)."
         },
         "order_index": {
           "type": "integer",
@@ -2336,9 +2863,16 @@
             "success_message",
             "flex",
             "coupon",
-            "icon"
+            "icon",
+            "carousel",
+            "countdown",
+            "social-links",
+            "choice-group",
+            "progress",
+            "project-embed",
+            "sms-code"
           ],
-          "description": "Selects the variant: one of text, button, input, logo, group, checkbox-group, preference-category, html-block, rating, success_message, flex, coupon, icon."
+          "description": "Selects the variant: one of text, button, input, logo, group, checkbox-group, preference-category, html-block, rating, success_message, flex, coupon, icon, carousel, countdown, social-links, choice-group, progress, project-embed, sms-code."
         }
       },
       "required": [
@@ -2526,6 +3060,104 @@
           "then": {
             "$ref": "#/definitions/IconItem"
           }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "type": "string",
+                "const": "carousel",
+                "description": "Item type."
+              }
+            }
+          },
+          "then": {
+            "$ref": "#/definitions/CarouselItem"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "type": "string",
+                "const": "countdown",
+                "description": "Item type."
+              }
+            }
+          },
+          "then": {
+            "$ref": "#/definitions/CountdownItem"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "type": "string",
+                "const": "social-links",
+                "description": "Item type."
+              }
+            }
+          },
+          "then": {
+            "$ref": "#/definitions/SocialLinksItem"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "type": "string",
+                "const": "choice-group",
+                "description": "Item type."
+              }
+            }
+          },
+          "then": {
+            "$ref": "#/definitions/ChoiceGroupItem"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "type": "string",
+                "const": "progress",
+                "description": "Item type."
+              }
+            }
+          },
+          "then": {
+            "$ref": "#/definitions/ProgressItem"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "type": "string",
+                "const": "project-embed",
+                "description": "Item type."
+              }
+            }
+          },
+          "then": {
+            "$ref": "#/definitions/ProjectEmbedItem"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "type": "string",
+                "const": "sms-code",
+                "description": "Item type."
+              }
+            }
+          },
+          "then": {
+            "$ref": "#/definitions/SmsCodeItem"
+          }
         }
       ],
       "description": "One item of a page; the `type` decides the `config` shape."
@@ -2565,7 +3197,7 @@
               "type": "null"
             }
           ],
-          "description": "Hide the item on some device sizes; null means visible everywhere."
+          "description": "Hide the item on some or all device sizes, or lock it in the editor; null means visible everywhere."
         },
         "side": {
           "type": [
@@ -2584,7 +3216,7 @@
             "string",
             "null"
           ],
-          "description": "Id of the containing `flex` or `group` item; null for top-level items."
+          "description": "Id of the containing `flex`, `carousel`, `choice-group` or `group` item; null for top-level items."
         },
         "type": {
           "type": "string",
@@ -2677,7 +3309,7 @@
         },
         "checkColor": {
           "type": "string",
-          "description": "Checkbox / radio: color of the check mark or the checked box."
+          "description": "Checkbox, and each row of a multiselect with `renderAs: \"checkbox\"`: color of the check mark."
         },
         "checkboxVariant": {
           "type": "string",
@@ -2685,7 +3317,7 @@
             "box",
             "switch"
           ],
-          "description": "Checkbox look: a box (default) or a switch with the tick in the knob."
+          "description": "Checkbox look, also on each row of a multiselect with `renderAs: \"checkbox\"`: a box (default) or a switch with the tick in the knob."
         },
         "checkboxPosition": {
           "type": "string",
@@ -2693,7 +3325,7 @@
             "left",
             "right"
           ],
-          "description": "Which side of the label the checkbox or switch sits on. Default `left`."
+          "description": "Which side of the label the checkbox or switch sits on, also on a multiselect with `renderAs: \"checkbox\"`. Default `left`."
         },
         "gap": {
           "type": "string",
@@ -2703,6 +3335,31 @@
           "type": "string",
           "description": "Border style (`solid`, `dashed`, `none`)."
         },
+        "rowBorderWidth": {
+          "type": "string",
+          "description": "Checkbox row (pill/card) border width, CSS length; the tick box keeps `borderWidth`."
+        },
+        "rowBorderColor": {
+          "type": "string",
+          "description": "Checkbox row border color."
+        },
+        "rowBorderStyle": {
+          "type": "string",
+          "enum": [
+            "solid",
+            "dashed",
+            "dotted"
+          ],
+          "description": "Checkbox row border style (`solid` default, `dashed`, `dotted`)."
+        },
+        "rowBorderRadius": {
+          "type": "string",
+          "description": "Checkbox row corner radius, CSS length (`999px` for a pill)."
+        },
+        "hideTick": {
+          "type": "boolean",
+          "description": "Checkbox: hide the tick box; the row alone shows the state, the box still takes keyboard focus."
+        },
         "display": {
           "type": "string",
           "enum": [
@@ -2710,7 +3367,7 @@
             "stack",
             "grid"
           ],
-          "description": "Box layout mode — a Jule mode name, not a raw CSS `display` value. Only read for `type: 'flex'` items. Absent means `flex`."
+          "description": "Box layout mode — a Jule mode name, not a raw CSS `display` value. Only read for `flex` and `choice-group` items. Absent means `flex`."
         },
         "alignSelf": {
           "type": "string",
@@ -2743,7 +3400,7 @@
         },
         "clipContents": {
           "type": "boolean",
-          "description": "Stack mode, parent: clip children to the Box instead of letting them bleed past its edges."
+          "description": "Box parent, any mode: clip children to the Box instead of letting them bleed past its edges, e.g. an image's square corners inside a rounded Box. Off by default."
         },
         "pin": {
           "type": "string",
@@ -2799,15 +3456,23 @@
         },
         "activeBackground": {
           "type": "string",
-          "description": "Option cards: background when the option is selected."
+          "description": "Option cards and checkbox rows: background when selected or ticked."
         },
         "activeColor": {
           "type": "string",
-          "description": "Option cards: text color when the option is selected."
+          "description": "Option cards and checkbox rows: text color when selected or ticked."
         },
         "activeBorderColor": {
           "type": "string",
-          "description": "Option cards: border color when the option is selected."
+          "description": "Option cards and checkbox rows: border color when selected or ticked."
+        },
+        "activeBorderWidth": {
+          "type": "string",
+          "description": "`choice-group`: border width of the selected option, CSS length."
+        },
+        "activeBoxShadow": {
+          "type": "string",
+          "description": "`choice-group`: box shadow of the selected option, CSS value."
         },
         "optionGap": {
           "type": "string",
@@ -2815,7 +3480,7 @@
         },
         "markerSize": {
           "type": "string",
-          "description": "Option cards: diameter of the radio / tick / letter marker, CSS length."
+          "description": "Option cards: diameter of the radio / tick / letter marker, CSS length. A multiselect with `renderAs: \"checkbox\"`: size of each tick box (16px; a px, em or rem length)."
         },
         "type": {
           "type": "string",
@@ -2915,7 +3580,7 @@
         },
         "backgroundImage": {
           "type": "string",
-          "description": "Background image URL."
+          "description": "Background image URL. A gradient goes in `backgroundColor`."
         },
         "backgroundSize": {
           "type": "string",
@@ -2973,14 +3638,26 @@
         "hideOnDesktop": {
           "type": "boolean",
           "description": "Hide on desktop."
+        },
+        "hidden": {
+          "type": "boolean",
+          "description": "Hide on every device, live and in the editor canvas; the hideOn* flags are kept and apply again once this is cleared."
+        },
+        "locked": {
+          "type": "boolean",
+          "description": "Editor-only: the item cannot be selected, dragged or deleted on the dashboard canvas. The widget ignores it."
         }
       },
       "additionalProperties": false,
-      "description": "Device visibility of an item."
+      "description": "Visibility of an item, plus the editor-only lock (stored here to avoid a migration)."
     },
     "TextItemConfig": {
       "type": "object",
       "properties": {
+        "sectionItemId": {
+          "type": "string",
+          "description": "Id of the saved-section item this item was copied from. The editor's Saved Section item uses it to sync styles between copies; not rendered. Leave it as it is and never add one."
+        },
         "presetIds": {
           "type": "array",
           "items": {
@@ -3034,6 +3711,10 @@
         "linkedPhoneInputId": {
           "type": "string",
           "description": "Item id of the `tel` input this disclaimer is attached to (renders in the same grid cell)."
+        },
+        "smsStatus": {
+          "type": "boolean",
+          "description": "Marks the status text of the SMS Waiting page (Reply by text): its `content` is the waiting text, shown under three waiting dots; the widget swaps it for `style_config.sms_after_wait_text`, `sms_subscribed_text` or `sms_no_code_text` as the step moves on. One per project; it cannot be removed."
         },
         "startIcon": {
           "$ref": "#/definitions/ItemIcon",
@@ -3139,7 +3820,7 @@
               "type": "null"
             }
           ],
-          "description": "Hide the item on some device sizes; null means visible everywhere."
+          "description": "Hide the item on some or all device sizes, or lock it in the editor; null means visible everywhere."
         },
         "side": {
           "type": [
@@ -3158,7 +3839,7 @@
             "string",
             "null"
           ],
-          "description": "Id of the containing `flex` or `group` item; null for top-level items."
+          "description": "Id of the containing `flex`, `carousel`, `choice-group` or `group` item; null for top-level items."
         },
         "type": {
           "type": "string",
@@ -3180,6 +3861,10 @@
     "ButtonItemConfig": {
       "type": "object",
       "properties": {
+        "sectionItemId": {
+          "type": "string",
+          "description": "Id of the saved-section item this item was copied from. The editor's Saved Section item uses it to sync styles between copies; not rendered. Leave it as it is and never add one."
+        },
         "presetIds": {
           "type": "array",
           "items": {
@@ -3209,13 +3894,34 @@
             "submit_and_redirect",
             "skip",
             "redirect",
-            "close"
+            "close",
+            "scroll_to_section",
+            "go_to_page",
+            "open_project",
+            "sms_resend",
+            "sms_edit_number"
           ],
-          "description": "What clicking does, as the editor names it: `next` Next Page (or jump to `targetPageId`), `previous` Previous Page, `submit` Submit & Next Page / Submit & Close (records the answers, then advances when a page follows, closes on the last page; plain Submit in a preference center), `submit_and_redirect` Submit & Redirect and `redirect` Redirect to URL (both need `redirectUrl`), `close` Close. `submit_and_next`, `submit_and_page` (needs `targetPageId`) and `skip` are legacy: still run for existing items, no longer offered — do not write them."
+          "description": "What clicking does, as the editor names it: `next` Next Page (or jump to `targetPageId`), `previous` Previous Page, `submit` Submit & Next Page / Submit & Close (records the answers, then advances when a page follows, closes on the last page; plain Submit in a preference center), `submit_and_redirect` Submit & Redirect and `redirect` Redirect to URL (both need `redirectUrl`), `close` Close, `scroll_to_section` Scroll to Section (needs `targetSectionId`; scrolls to a Box on the same page, never submits or counts as a completion), `go_to_page` Go to Page (needs `targetPageId`; opens that page like a menu link: no submit, no validation, and on a hosted landing page the address changes to that page's; a page behind an access code stays closed unless `openWithoutCode` is on), `open_project` Open Pop-up (needs `targetProjectId`; landing pages and preference centers: opens a pop-up placed on this project as a `project-embed` element right away, ignoring its timing and frequency). `submit_and_next`, `submit_and_page` (needs `targetPageId`) and `skip` are legacy: still run for existing items, no longer offered — do not write them. `sms_resend` (texts a new code, `cooldownLabel` while it cannot) and `sms_edit_number` (back to the form to fix the number) belong on the SMS Code page only."
+        },
+        "cooldownLabel": {
+          "type": "string",
+          "description": "`sms_resend` only: the text while a new code cannot be sent yet; `{{seconds}}` counts down."
         },
         "targetPageId": {
           "type": "string",
-          "description": "Page id to jump to for `submit_and_page` (and page-targeted `next`)."
+          "description": "Page id to open for `go_to_page`, or to jump to for `submit_and_page` (and page-targeted `next`)."
+        },
+        "openWithoutCode": {
+          "type": "boolean",
+          "description": "`go_to_page` only (\"Open without code\"): this button opens its target page even when that page comes after a page with an access code the visitor has not passed. Off when absent: the visitor gets the access code page instead. Opens only that page; the pages after it stay closed."
+        },
+        "targetProjectId": {
+          "type": "string",
+          "description": "`open_project` only: the `projectId` of a `project-embed` element with `kind: \"popup\"` placed on any page of this project. Publishing refuses any other id."
+        },
+        "targetSectionId": {
+          "type": "string",
+          "description": "`scroll_to_section` only: the `htmlId` of a Box on the same page, without `#` (spaces become `-`). Set that Box's `config.htmlId` too, or the button has nothing to scroll to."
         },
         "redirectUrl": {
           "type": "string",
@@ -3284,7 +3990,7 @@
               "type": "null"
             }
           ],
-          "description": "Hide the item on some device sizes; null means visible everywhere."
+          "description": "Hide the item on some or all device sizes, or lock it in the editor; null means visible everywhere."
         },
         "side": {
           "type": [
@@ -3303,7 +4009,7 @@
             "string",
             "null"
           ],
-          "description": "Id of the containing `flex` or `group` item; null for top-level items."
+          "description": "Id of the containing `flex`, `carousel`, `choice-group` or `group` item; null for top-level items."
         },
         "type": {
           "type": "string",
@@ -3325,6 +4031,10 @@
     "InputItemConfig": {
       "type": "object",
       "properties": {
+        "sectionItemId": {
+          "type": "string",
+          "description": "Id of the saved-section item this item was copied from. The editor's Saved Section item uses it to sync styles between copies; not rendered. Leave it as it is and never add one."
+        },
         "presetIds": {
           "type": "array",
           "items": {
@@ -3352,7 +4062,7 @@
           "additionalProperties": {
             "$ref": "#/definitions/InputLocalizedFields"
           },
-          "description": "Translations of the placeholder and option labels per locale."
+          "description": "Translations of the placeholder, option labels, `requiredMessage` and rule messages per locale."
         },
         "inputType": {
           "type": "string",
@@ -3363,6 +4073,7 @@
             "tel",
             "url",
             "textarea",
+            "password",
             "multiselect",
             "radio",
             "select",
@@ -3372,7 +4083,7 @@
             "date",
             "time"
           ],
-          "description": "Kind of control. `checkbox` is a single consent box; `radio`, `single-select`, `dropdown` and `multiselect` use `options`; `date` and `time` are native pickers. `select` and `url` are legacy aliases of `dropdown` and `text`."
+          "description": "Kind of control. `checkbox` is a single consent box; `radio`, `single-select`, `dropdown` and `multiselect` use `options`; `date` and `time` are native pickers. `password` is a masked text box with a show/hide button: never prefilled and never restored when the visitor goes back; it takes the same rules as `text`, plus `accessCode`, which closes the pages after it until the right code is typed. `select` and `url` are legacy aliases of `dropdown` and `text`."
         },
         "options": {
           "type": "array",
@@ -3380,6 +4091,10 @@
             "$ref": "#/definitions/SelectionOption"
           },
           "description": "Choices for `radio`, `dropdown`, `single-select` and `multiselect` inputs."
+        },
+        "optionsSource": {
+          "$ref": "#/definitions/OptionsSource",
+          "description": "`radio`, `dropdown`, `single-select` and `multiselect` inputs: replace `options` with a list loaded from a JSON URL; `options` stays the fallback."
         },
         "dateFormat": {
           "type": "string",
@@ -3439,19 +4154,27 @@
         },
         "required": {
           "type": "boolean",
-          "description": "Visitor must fill the field before continuing."
+          "description": "Visitor must fill the field before continuing. `requiredMessage` sets the error shown when it is left empty. An `accessCode` rule makes the field required whatever this says."
+        },
+        "requiredMessage": {
+          "type": "string",
+          "description": "Error shown instead of the built-in \"required\" message when the visitor leaves this `required` field empty, as in \"Tell us your email to get the code.\". Plain text, no HTML, no tokens. Translate it per locale in `i18n[locale].requiredMessage`; a locale without a translation shows this text, and a missing or blank value shows the built-in message. Never shown when the field is not required."
         },
         "defaultValue": {
           "type": "string",
-          "description": "Value the field starts with when the visitor has none yet; never overwrites what they typed."
+          "description": "Value the field starts with when the visitor has none yet; never overwrites what they typed. A `multiselect` takes option values separated by commas."
         },
         "urlPrefillParam": {
           "type": "string",
-          "description": "Name of a URL query parameter allowed to override `defaultValue`. Unset means no URL prefill."
+          "description": "Name of a URL query parameter allowed to override `defaultValue`. Unset means no URL prefill. A `multiselect` reads every repeat of the parameter, or one comma-separated value."
+        },
+        "doNotStore": {
+          "type": "boolean",
+          "description": "The answer works in rules and logic but is never saved, synced or sent to webhooks. Default true for `password`, false otherwise."
         },
         "submitOnSelect": {
           "type": "boolean",
-          "description": "Selecting an option submits (or advances) immediately, without a button."
+          "description": "Selecting an option submits (or advances) immediately, without a button. No effect on `multiselect`."
         },
         "emailTypoCheck": {
           "type": "boolean",
@@ -3459,7 +4182,7 @@
         },
         "validation": {
           "$ref": "#/definitions/InputValidation",
-          "description": "Length, range and pattern constraints."
+          "description": "Answer rules: a list of `rules`, each with its own error text."
         },
         "renderAs": {
           "type": "string",
@@ -3467,9 +4190,10 @@
             "button",
             "radio",
             "tick",
-            "ab"
+            "ab",
+            "checkbox"
           ],
-          "description": "How options render: `button` cards, or cards with a `radio` dot, `tick` or A/B/C letter marker."
+          "description": "How options render: `button` cards, or cards with a `radio` dot, `tick` or A/B/C letter marker. `checkbox` (multiselect only) draws each option as a `checkbox` input row instead: a square tick box with the label beside it and no card."
         },
         "hoverEffect": {
           "type": "boolean",
@@ -3492,28 +4216,28 @@
           "items": {
             "type": "number"
           },
-          "description": "`checkbox` inputs: Iterable list ids the visitor is subscribed to when checked."
+          "description": "`checkbox` inputs: Iterable list ids the visitor is subscribed to when checked, on a preference center only (a pop-up or landing page ignores it)."
         },
         "iterableUnsubscribedChannelIds": {
           "type": "array",
           "items": {
             "type": "number"
           },
-          "description": "`checkbox` inputs: Iterable channel ids the visitor is unsubscribed from when checked."
+          "description": "`checkbox` inputs: Iterable channel ids the visitor is unsubscribed from when checked, on a preference center only (a pop-up or landing page ignores it)."
         },
         "iterableSubscribedMessageTypeIds": {
           "type": "array",
           "items": {
             "type": "number"
           },
-          "description": "`checkbox` inputs: Iterable message type ids the visitor is subscribed to when checked."
+          "description": "`checkbox` inputs: Iterable message type ids the visitor is subscribed to when checked, on a preference center only (a pop-up or landing page ignores it)."
         },
         "iterableUnsubscribedMessageTypeIds": {
           "type": "array",
           "items": {
             "type": "number"
           },
-          "description": "`checkbox` inputs: Iterable message type ids the visitor is unsubscribed from when checked."
+          "description": "`checkbox` inputs: Iterable message type ids the visitor is unsubscribed from when checked, on a preference center only (a pop-up or landing page ignores it)."
         },
         "checkboxBehavior": {
           "type": "string",
@@ -3556,6 +4280,17 @@
             "$ref": "#/definitions/InputOptionTranslation"
           },
           "description": "Translated option labels keyed by option value."
+        },
+        "requiredMessage": {
+          "type": "string",
+          "description": "Translated `requiredMessage`. Plain text. Missing or blank falls back to the base `requiredMessage`, then to the built-in message."
+        },
+        "rules": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/definitions/FieldRuleTranslation"
+          },
+          "description": "Translated rule messages keyed by the rule's `id` in `validation.rules`."
         }
       },
       "additionalProperties": false,
@@ -3571,6 +4306,17 @@
       },
       "additionalProperties": false,
       "description": "Translation of a single selection option."
+    },
+    "FieldRuleTranslation": {
+      "type": "object",
+      "properties": {
+        "message": {
+          "type": "string",
+          "description": "Translated `message` of the rule; keep `{value}` as written. Missing or blank falls back to the rule's `message`, then to the built-in message."
+        }
+      },
+      "additionalProperties": false,
+      "description": "Translation of one rule's error text."
     },
     "SelectionOption": {
       "type": "object",
@@ -3591,32 +4337,719 @@
       "additionalProperties": false,
       "description": "One choice of a `radio`, `dropdown`, `single-select` or `multiselect` input."
     },
+    "OptionsSource": {
+      "type": "object",
+      "properties": {
+        "url": {
+          "type": "string",
+          "description": "https URL that returns JSON.",
+          "pattern": "^https://\\S+$",
+          "maxLength": 2048
+        },
+        "itemsPath": {
+          "type": "string",
+          "description": "Dot path to the array in the JSON, e.g. `data.stores`. Unset means the JSON itself is the array.",
+          "pattern": "^[A-Za-z0-9_$-]+(\\.[A-Za-z0-9_$-]+)*$",
+          "maxLength": 200
+        },
+        "labelKey": {
+          "type": "string",
+          "description": "Dot path to the label inside each entry. Default `label`. Ignored when entries are plain strings or numbers.",
+          "pattern": "^[A-Za-z0-9_$-]+(\\.[A-Za-z0-9_$-]+)*$",
+          "maxLength": 200
+        },
+        "valueKey": {
+          "type": "string",
+          "description": "Dot path to the submitted value inside each entry. Default `value`.",
+          "pattern": "^[A-Za-z0-9_$-]+(\\.[A-Za-z0-9_$-]+)*$",
+          "maxLength": 200
+        }
+      },
+      "required": [
+        "url"
+      ],
+      "additionalProperties": false,
+      "description": "Loads an input's options from a JSON URL in the visitor's browser when the widget shows. The URL must allow cross-origin GET requests (CORS); no cookies are sent. Up to 500 options; labels show as plain text. While it loads, and if it fails, the input shows its own `options`. Hosted pages (landing pages, preference centers) never load it and show `options` only."
+    },
     "InputValidation": {
       "type": "object",
       "properties": {
+        "rules": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/FieldRule"
+          },
+          "description": "Rules checked in list order; the first that fails shows its `message` (or the built-in message for its type). Each input type takes its own rule types: `text` and `textarea` all length, text, pattern and character rules; `email` length, `pattern`, `emailDomains`, `blockedEmailDomains` and `noSharedAddresses`; `url` length, text and `pattern`; `tel` `startsWith` and `pattern`; `number` the number rules; `date` the date rules; `password` the rules of `text` plus `accessCode`. Other input types take none. A rule without a valid value is skipped, never blocking every answer. Validate and save warn about each rule the widget would skip or that no answer can pass."
+        },
         "pattern": {
           "type": "string",
-          "description": "Regular expression the value must match."
+          "description": "Older form; prefer a `pattern` rule in `rules`, which also takes `ignoreCase` and its own message. JavaScript regular expression without slashes or flags. A failing answer sees the generic \"Enter a valid …\" line. Skipped like a `pattern` rule when it is unsafe or unreadable."
         },
         "minLength": {
           "type": "number",
-          "description": "Minimum number of characters."
+          "description": "Older form; prefer a `minLength` rule. Minimum number of characters."
         },
         "maxLength": {
           "type": "number",
-          "description": "Maximum number of characters."
+          "description": "Older form; prefer a `maxLength` rule. Maximum number of characters."
         },
         "min": {
           "type": "number",
-          "description": "Minimum numeric value (`number` inputs)."
+          "description": "Older form; prefer a `minValue` rule. Minimum numeric value (`number` inputs)."
         },
         "max": {
           "type": "number",
-          "description": "Maximum numeric value (`number` inputs)."
+          "description": "Older form; prefer a `maxValue` rule. Maximum numeric value (`number` inputs)."
         }
       },
       "additionalProperties": false,
-      "description": "Min/max constraints checked in the widget before submit."
+      "description": "Answer rules the widget checks against the trimmed answer before the page advances or submits, after the field's own format check (email, url, phone, number). An empty answer on an optional field skips them all. `rules` is the way to write them; `pattern`, `minLength`, `maxLength`, `min` and `max` are the older form, still checked (before `rules`) and shown with the built-in messages."
+    },
+    "FieldRule": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "enum": [
+            "minLength",
+            "maxLength",
+            "exactLength",
+            "contains",
+            "notContains",
+            "startsWith",
+            "endsWith",
+            "oneOf",
+            "noneOf",
+            "pattern",
+            "lettersOnly",
+            "numbersOnly",
+            "lettersAndNumbers",
+            "noSpaces",
+            "lowercaseOnly",
+            "uppercaseOnly",
+            "emailDomains",
+            "blockedEmailDomains",
+            "noSharedAddresses",
+            "minValue",
+            "maxValue",
+            "greaterThan",
+            "lessThan",
+            "multipleOf",
+            "wholeNumber",
+            "positive",
+            "dateAfter",
+            "dateBefore",
+            "notPast",
+            "notFuture",
+            "minSelections",
+            "maxSelections",
+            "exactSelections",
+            "accessCode"
+          ],
+          "description": "Selects the variant: one of minLength, maxLength, exactLength, contains, notContains, startsWith, endsWith, oneOf, noneOf, pattern, lettersOnly, numbersOnly, lettersAndNumbers, noSpaces, lowercaseOnly, uppercaseOnly, emailDomains, blockedEmailDomains, noSharedAddresses, minValue, maxValue, greaterThan, lessThan, multipleOf, wholeNumber, positive, dateAfter, dateBefore, notPast, notFuture, minSelections, maxSelections, exactSelections, accessCode."
+        }
+      },
+      "required": [
+        "type"
+      ],
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "type": "string",
+                "enum": [
+                  "minLength",
+                  "maxLength",
+                  "exactLength"
+                ],
+                "description": "`minLength`, `maxLength` or `exactLength`."
+              }
+            }
+          },
+          "then": {
+            "$ref": "#/definitions/LengthFieldRule"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "type": "string",
+                "enum": [
+                  "contains",
+                  "notContains",
+                  "startsWith",
+                  "endsWith",
+                  "oneOf",
+                  "noneOf"
+                ],
+                "description": "`contains`, `notContains`, `startsWith`, `endsWith`, `oneOf` or `noneOf`."
+              }
+            }
+          },
+          "then": {
+            "$ref": "#/definitions/TextFieldRule"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "type": "string",
+                "const": "pattern",
+                "description": "`pattern`."
+              }
+            }
+          },
+          "then": {
+            "$ref": "#/definitions/PatternFieldRule"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "type": "string",
+                "enum": [
+                  "lettersOnly",
+                  "numbersOnly",
+                  "lettersAndNumbers",
+                  "noSpaces",
+                  "lowercaseOnly",
+                  "uppercaseOnly"
+                ],
+                "description": "`lettersOnly`, `numbersOnly`, `lettersAndNumbers`, `noSpaces`, `lowercaseOnly` or `uppercaseOnly`."
+              }
+            }
+          },
+          "then": {
+            "$ref": "#/definitions/CharacterFieldRule"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "type": "string",
+                "enum": [
+                  "emailDomains",
+                  "blockedEmailDomains"
+                ],
+                "description": "`emailDomains` or `blockedEmailDomains`."
+              }
+            }
+          },
+          "then": {
+            "$ref": "#/definitions/EmailDomainFieldRule"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "type": "string",
+                "const": "noSharedAddresses",
+                "description": "`noSharedAddresses`."
+              }
+            }
+          },
+          "then": {
+            "$ref": "#/definitions/SharedAddressFieldRule"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "type": "string",
+                "enum": [
+                  "minValue",
+                  "maxValue",
+                  "greaterThan",
+                  "lessThan",
+                  "multipleOf"
+                ],
+                "description": "`minValue`, `maxValue`, `greaterThan`, `lessThan` or `multipleOf`."
+              }
+            }
+          },
+          "then": {
+            "$ref": "#/definitions/NumberFieldRule"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "type": "string",
+                "enum": [
+                  "wholeNumber",
+                  "positive"
+                ],
+                "description": "`wholeNumber` or `positive`."
+              }
+            }
+          },
+          "then": {
+            "$ref": "#/definitions/NumberKindFieldRule"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "type": "string",
+                "enum": [
+                  "dateAfter",
+                  "dateBefore"
+                ],
+                "description": "`dateAfter` or `dateBefore`."
+              }
+            }
+          },
+          "then": {
+            "$ref": "#/definitions/DateFieldRule"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "type": "string",
+                "enum": [
+                  "notPast",
+                  "notFuture"
+                ],
+                "description": "`notPast` or `notFuture`."
+              }
+            }
+          },
+          "then": {
+            "$ref": "#/definitions/RelativeDateFieldRule"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "type": "string",
+                "enum": [
+                  "minSelections",
+                  "maxSelections",
+                  "exactSelections"
+                ],
+                "description": "`minSelections`, `maxSelections` or `exactSelections`."
+              }
+            }
+          },
+          "then": {
+            "$ref": "#/definitions/SelectionFieldRule"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "type": "string",
+                "const": "accessCode",
+                "description": "`accessCode`."
+              }
+            }
+          },
+          "then": {
+            "$ref": "#/definitions/AccessCodeFieldRule"
+          }
+        }
+      ],
+      "description": "One answer rule; `type` decides which value it takes."
+    },
+    "LengthFieldRule": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Short id, unique within this input, such as `r_k3x9`. It keys the rule's translations in `i18n[locale].rules`, so keep it when the rule changes."
+        },
+        "message": {
+          "type": "string",
+          "description": "Error text shown when this rule fails, in the default language, instead of the built-in message for the rule. Plain text, no HTML. `{value}` becomes the rule's value: the number, the date as written, or the list joined with \", \". Translate it in `i18n[locale].rules[id].message`, keeping `{value}`; a missing or blank value shows the built-in message in the visitor's language."
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "minLength",
+            "maxLength",
+            "exactLength"
+          ],
+          "description": "`minLength`, `maxLength` or `exactLength`."
+        },
+        "value": {
+          "type": "number",
+          "description": "Number of characters: a whole number, 1 or more."
+        }
+      },
+      "required": [
+        "id",
+        "type"
+      ],
+      "additionalProperties": false,
+      "description": "Answer length in characters on `text`, `textarea`, `password`, `email` and `url` inputs (not `tel`): `minLength` needs at least `value`, `maxLength` at most `value`, `exactLength` exactly `value`."
+    },
+    "TextFieldRule": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Short id, unique within this input, such as `r_k3x9`. It keys the rule's translations in `i18n[locale].rules`, so keep it when the rule changes."
+        },
+        "message": {
+          "type": "string",
+          "description": "Error text shown when this rule fails, in the default language, instead of the built-in message for the rule. Plain text, no HTML. `{value}` becomes the rule's value: the number, the date as written, or the list joined with \", \". Translate it in `i18n[locale].rules[id].message`, keeping `{value}`; a missing or blank value shows the built-in message in the visitor's language."
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "contains",
+            "notContains",
+            "startsWith",
+            "endsWith",
+            "oneOf",
+            "noneOf"
+          ],
+          "description": "`contains`, `notContains`, `startsWith`, `endsWith`, `oneOf` or `noneOf`."
+        },
+        "values": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "The texts to compare with; at least one."
+        },
+        "ignoreCase": {
+          "type": "boolean",
+          "description": "Compare without regard to letter case."
+        }
+      },
+      "required": [
+        "id",
+        "type"
+      ],
+      "additionalProperties": false,
+      "description": "Plain text comparisons against `values`, no regular expressions, on `text`, `textarea`, `password` and `url` inputs; `startsWith` also on `tel`, where the answer is the E.164 number (`+44` keeps UK numbers). `contains` passes when the answer contains at least one of `values`, `notContains` when it contains none, `startsWith` / `endsWith` when it starts / ends with one, `oneOf` when it equals one, `noneOf` when it equals none. `oneOf` is checked in the visitor's browser and anyone can read the list in the page source, so it catches typos and is not a lock."
+    },
+    "PatternFieldRule": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Short id, unique within this input, such as `r_k3x9`. It keys the rule's translations in `i18n[locale].rules`, so keep it when the rule changes."
+        },
+        "message": {
+          "type": "string",
+          "description": "Error text shown when this rule fails, in the default language, instead of the built-in message for the rule. Plain text, no HTML. `{value}` becomes the rule's value: the number, the date as written, or the list joined with \", \". Translate it in `i18n[locale].rules[id].message`, keeping `{value}`; a missing or blank value shows the built-in message in the visitor's language."
+        },
+        "type": {
+          "type": "string",
+          "const": "pattern",
+          "description": "`pattern`."
+        },
+        "value": {
+          "type": "string",
+          "description": "JavaScript regular expression without slashes or flags, such as `^[A-Z]{2}\\d{4}$`. Not anchored: add `^` and `$` to match the whole answer. JavaScript has no inline flags such as `(?i)`; set `ignoreCase`. The widget skips a pattern that repeats a group with `+`, `*` or `{n,}` inside (`^([a-z]+-?)+$`; write `^[a-z]+(-[a-z]+)?$`) or repeats a group with any quantifier or `|` inside more than 10 times (`(a|b)+`); a group repeated a few times, such as `(\\d{1,3}\\.){3}`, is fine. It also skips one with a backreference (`\\1`, `\\k<name>`), one wrapped in slashes, one over 5000 characters and one JavaScript cannot read."
+        },
+        "ignoreCase": {
+          "type": "boolean",
+          "description": "Match regardless of letter case."
+        }
+      },
+      "required": [
+        "id",
+        "type"
+      ],
+      "additionalProperties": false,
+      "description": "The answer must match a regular expression, on `text`, `textarea`, `password`, `email`, `url` and `tel` inputs (on `tel` it sees the E.164 number, `+14155550123`). Prefer the other rule types; use this only when none fits. The pattern ships in the page source: for an access code use an `accessCode` rule."
+    },
+    "CharacterFieldRule": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Short id, unique within this input, such as `r_k3x9`. It keys the rule's translations in `i18n[locale].rules`, so keep it when the rule changes."
+        },
+        "message": {
+          "type": "string",
+          "description": "Error text shown when this rule fails, in the default language, instead of the built-in message for the rule. Plain text, no HTML. `{value}` becomes the rule's value: the number, the date as written, or the list joined with \", \". Translate it in `i18n[locale].rules[id].message`, keeping `{value}`; a missing or blank value shows the built-in message in the visitor's language."
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "lettersOnly",
+            "numbersOnly",
+            "lettersAndNumbers",
+            "noSpaces",
+            "lowercaseOnly",
+            "uppercaseOnly"
+          ],
+          "description": "`lettersOnly`, `numbersOnly`, `lettersAndNumbers`, `noSpaces`, `lowercaseOnly` or `uppercaseOnly`."
+        }
+      },
+      "required": [
+        "id",
+        "type"
+      ],
+      "additionalProperties": false,
+      "description": "Which characters the answer may use, on `text`, `textarea` and `password` inputs. `lettersOnly`: letters of any language plus spaces, apostrophes (' and ’), dots and hyphens, so \"O’Brien\" and \"Jean-Luc\" pass. `numbersOnly`: digits. `lettersAndNumbers`: both. `noSpaces`: no space anywhere. `lowercaseOnly` / `uppercaseOnly`: no capital / no lower-case letters."
+    },
+    "EmailDomainFieldRule": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Short id, unique within this input, such as `r_k3x9`. It keys the rule's translations in `i18n[locale].rules`, so keep it when the rule changes."
+        },
+        "message": {
+          "type": "string",
+          "description": "Error text shown when this rule fails, in the default language, instead of the built-in message for the rule. Plain text, no HTML. `{value}` becomes the rule's value: the number, the date as written, or the list joined with \", \". Translate it in `i18n[locale].rules[id].message`, keeping `{value}`; a missing or blank value shows the built-in message in the visitor's language."
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "emailDomains",
+            "blockedEmailDomains"
+          ],
+          "description": "`emailDomains` or `blockedEmailDomains`."
+        },
+        "values": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Bare domains without"
+        }
+      },
+      "required": [
+        "id",
+        "type"
+      ],
+      "additionalProperties": false,
+      "description": "The part of an `email` answer after the"
+    },
+    "SharedAddressFieldRule": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Short id, unique within this input, such as `r_k3x9`. It keys the rule's translations in `i18n[locale].rules`, so keep it when the rule changes."
+        },
+        "message": {
+          "type": "string",
+          "description": "Error text shown when this rule fails, in the default language, instead of the built-in message for the rule. Plain text, no HTML. `{value}` becomes the rule's value: the number, the date as written, or the list joined with \", \". Translate it in `i18n[locale].rules[id].message`, keeping `{value}`; a missing or blank value shows the built-in message in the visitor's language."
+        },
+        "type": {
+          "type": "string",
+          "const": "noSharedAddresses",
+          "description": "`noSharedAddresses`."
+        }
+      },
+      "required": [
+        "id",
+        "type"
+      ],
+      "additionalProperties": false,
+      "description": "`email` inputs: refuses a shared mailbox, an address whose part before the"
+    },
+    "NumberFieldRule": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Short id, unique within this input, such as `r_k3x9`. It keys the rule's translations in `i18n[locale].rules`, so keep it when the rule changes."
+        },
+        "message": {
+          "type": "string",
+          "description": "Error text shown when this rule fails, in the default language, instead of the built-in message for the rule. Plain text, no HTML. `{value}` becomes the rule's value: the number, the date as written, or the list joined with \", \". Translate it in `i18n[locale].rules[id].message`, keeping `{value}`; a missing or blank value shows the built-in message in the visitor's language."
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "minValue",
+            "maxValue",
+            "greaterThan",
+            "lessThan",
+            "multipleOf"
+          ],
+          "description": "`minValue`, `maxValue`, `greaterThan`, `lessThan` or `multipleOf`."
+        },
+        "value": {
+          "type": "number",
+          "description": "The limit; for `multipleOf` a step other than 0."
+        }
+      },
+      "required": [
+        "id",
+        "type"
+      ],
+      "additionalProperties": false,
+      "description": "`number` inputs: `minValue` / `maxValue` need the answer at least / at most `value`, `greaterThan` / `lessThan` above / below it (the value itself fails), `multipleOf` a multiple of it (5 allows 0, 5, 10)."
+    },
+    "NumberKindFieldRule": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Short id, unique within this input, such as `r_k3x9`. It keys the rule's translations in `i18n[locale].rules`, so keep it when the rule changes."
+        },
+        "message": {
+          "type": "string",
+          "description": "Error text shown when this rule fails, in the default language, instead of the built-in message for the rule. Plain text, no HTML. `{value}` becomes the rule's value: the number, the date as written, or the list joined with \", \". Translate it in `i18n[locale].rules[id].message`, keeping `{value}`; a missing or blank value shows the built-in message in the visitor's language."
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "wholeNumber",
+            "positive"
+          ],
+          "description": "`wholeNumber` or `positive`."
+        }
+      },
+      "required": [
+        "id",
+        "type"
+      ],
+      "additionalProperties": false,
+      "description": "`number` inputs: `wholeNumber` refuses decimals, `positive` needs a number above 0."
+    },
+    "DateFieldRule": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Short id, unique within this input, such as `r_k3x9`. It keys the rule's translations in `i18n[locale].rules`, so keep it when the rule changes."
+        },
+        "message": {
+          "type": "string",
+          "description": "Error text shown when this rule fails, in the default language, instead of the built-in message for the rule. Plain text, no HTML. `{value}` becomes the rule's value: the number, the date as written, or the list joined with \", \". Translate it in `i18n[locale].rules[id].message`, keeping `{value}`; a missing or blank value shows the built-in message in the visitor's language."
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "dateAfter",
+            "dateBefore"
+          ],
+          "description": "`dateAfter` or `dateBefore`."
+        },
+        "value": {
+          "type": "string",
+          "description": "The date, written `YYYY-MM-DD`."
+        }
+      },
+      "required": [
+        "id",
+        "type"
+      ],
+      "additionalProperties": false,
+      "description": "`date` inputs: `dateAfter` needs a date after `value`, `dateBefore` one before it; the date itself fails."
+    },
+    "RelativeDateFieldRule": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Short id, unique within this input, such as `r_k3x9`. It keys the rule's translations in `i18n[locale].rules`, so keep it when the rule changes."
+        },
+        "message": {
+          "type": "string",
+          "description": "Error text shown when this rule fails, in the default language, instead of the built-in message for the rule. Plain text, no HTML. `{value}` becomes the rule's value: the number, the date as written, or the list joined with \", \". Translate it in `i18n[locale].rules[id].message`, keeping `{value}`; a missing or blank value shows the built-in message in the visitor's language."
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "notPast",
+            "notFuture"
+          ],
+          "description": "`notPast` or `notFuture`."
+        }
+      },
+      "required": [
+        "id",
+        "type"
+      ],
+      "additionalProperties": false,
+      "description": "`date` inputs, against the visitor's own today: `notPast` refuses dates before it, `notFuture` dates after it."
+    },
+    "SelectionFieldRule": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Short id, unique within this input, such as `r_k3x9`. It keys the rule's translations in `i18n[locale].rules`, so keep it when the rule changes."
+        },
+        "message": {
+          "type": "string",
+          "description": "Error text shown when this rule fails, in the default language, instead of the built-in message for the rule. Plain text, no HTML. `{value}` becomes the rule's value: the number, the date as written, or the list joined with \", \". Translate it in `i18n[locale].rules[id].message`, keeping `{value}`; a missing or blank value shows the built-in message in the visitor's language."
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "minSelections",
+            "maxSelections",
+            "exactSelections"
+          ],
+          "description": "`minSelections`, `maxSelections` or `exactSelections`."
+        },
+        "value": {
+          "type": "number",
+          "description": "Number of options: a whole number, 1 or more."
+        }
+      },
+      "required": [
+        "id",
+        "type"
+      ],
+      "additionalProperties": false,
+      "description": "How many options a `multiselect` may have picked: `minSelections` at least `value`, `maxSelections` at most `value` (further options are disabled once reached), `exactSelections` exactly `value`."
+    },
+    "AccessCodeFieldRule": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Short id, unique within this input, such as `r_k3x9`. It keys the rule's translations in `i18n[locale].rules`, so keep it when the rule changes."
+        },
+        "message": {
+          "type": "string",
+          "description": "Error text shown when this rule fails, in the default language, instead of the built-in message for the rule. Plain text, no HTML. `{value}` becomes the rule's value: the number, the date as written, or the list joined with \", \". Translate it in `i18n[locale].rules[id].message`, keeping `{value}`; a missing or blank value shows the built-in message in the visitor's language."
+        },
+        "type": {
+          "type": "string",
+          "const": "accessCode",
+          "description": "`accessCode`."
+        },
+        "codes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Write only: 1 to 50 access codes, any one of which passes, such as `[\"SPRING2026\"]`. Never saved or returned."
+        },
+        "salt": {
+          "type": "string",
+          "description": "Set on save, read back with the document: 32 lower-case hex characters. Never make one up."
+        },
+        "hashes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Set on save, read back with the document: one SHA-256 hash per code. Their number is the number of codes."
+        }
+      },
+      "required": [
+        "id",
+        "type"
+      ],
+      "additionalProperties": false,
+      "description": "`password` inputs, at most one per input: the answer must equal one of the access codes, whatever the letter case and spaces around it. The field then always counts as required, and every page after this one stays closed until a code is right (`settings_config.open_without_code` and a button's `openWithoutCode` open single pages). Write it with `codes`; saving replaces them with `salt` and `hashes`, so a saved code is never readable again. Send `salt` and `hashes` back unchanged to keep the codes, or `codes` alone (the full list) to replace them. Checked in the visitor's browser: fine for promo and invite codes, not for protecting secrets."
     },
     "LogoItem": {
       "type": "object",
@@ -3653,7 +5086,7 @@
               "type": "null"
             }
           ],
-          "description": "Hide the item on some device sizes; null means visible everywhere."
+          "description": "Hide the item on some or all device sizes, or lock it in the editor; null means visible everywhere."
         },
         "side": {
           "type": [
@@ -3672,7 +5105,7 @@
             "string",
             "null"
           ],
-          "description": "Id of the containing `flex` or `group` item; null for top-level items."
+          "description": "Id of the containing `flex`, `carousel`, `choice-group` or `group` item; null for top-level items."
         },
         "type": {
           "type": "string",
@@ -3693,6 +5126,10 @@
     "LogoItemConfig": {
       "type": "object",
       "properties": {
+        "sectionItemId": {
+          "type": "string",
+          "description": "Id of the saved-section item this item was copied from. The editor's Saved Section item uses it to sync styles between copies; not rendered. Leave it as it is and never add one."
+        },
         "logo": {
           "$ref": "#/definitions/LogoRef",
           "description": "Logo chosen from the workspace branding."
@@ -3772,7 +5209,7 @@
               "type": "null"
             }
           ],
-          "description": "Hide the item on some device sizes; null means visible everywhere."
+          "description": "Hide the item on some or all device sizes, or lock it in the editor; null means visible everywhere."
         },
         "side": {
           "type": [
@@ -3791,7 +5228,7 @@
             "string",
             "null"
           ],
-          "description": "Id of the containing `flex` or `group` item; null for top-level items."
+          "description": "Id of the containing `flex`, `carousel`, `choice-group` or `group` item; null for top-level items."
         },
         "type": {
           "type": "string",
@@ -3812,6 +5249,10 @@
     "GroupItemConfig": {
       "type": "object",
       "properties": {
+        "sectionItemId": {
+          "type": "string",
+          "description": "Id of the saved-section item this item was copied from. The editor's Saved Section item uses it to sync styles between copies; not rendered. Leave it as it is and never add one."
+        },
         "title": {
           "type": "string",
           "description": "Section title."
@@ -3969,7 +5410,7 @@
               "type": "null"
             }
           ],
-          "description": "Hide the item on some device sizes; null means visible everywhere."
+          "description": "Hide the item on some or all device sizes, or lock it in the editor; null means visible everywhere."
         },
         "side": {
           "type": [
@@ -3988,7 +5429,7 @@
             "string",
             "null"
           ],
-          "description": "Id of the containing `flex` or `group` item; null for top-level items."
+          "description": "Id of the containing `flex`, `carousel`, `choice-group` or `group` item; null for top-level items."
         },
         "type": {
           "type": "string",
@@ -4009,6 +5450,10 @@
     "CheckboxGroupItemConfig": {
       "type": "object",
       "properties": {
+        "sectionItemId": {
+          "type": "string",
+          "description": "Id of the saved-section item this item was copied from. The editor's Saved Section item uses it to sync styles between copies; not rendered. Leave it as it is and never add one."
+        },
         "label": {
           "type": "string",
           "description": "Label above the checkboxes."
@@ -4112,7 +5557,7 @@
               "type": "null"
             }
           ],
-          "description": "Hide the item on some device sizes; null means visible everywhere."
+          "description": "Hide the item on some or all device sizes, or lock it in the editor; null means visible everywhere."
         },
         "side": {
           "type": [
@@ -4131,7 +5576,7 @@
             "string",
             "null"
           ],
-          "description": "Id of the containing `flex` or `group` item; null for top-level items."
+          "description": "Id of the containing `flex`, `carousel`, `choice-group` or `group` item; null for top-level items."
         },
         "type": {
           "type": "string",
@@ -4203,7 +5648,7 @@
               "type": "null"
             }
           ],
-          "description": "Hide the item on some device sizes; null means visible everywhere."
+          "description": "Hide the item on some or all device sizes, or lock it in the editor; null means visible everywhere."
         },
         "side": {
           "type": [
@@ -4222,7 +5667,7 @@
             "string",
             "null"
           ],
-          "description": "Id of the containing `flex` or `group` item; null for top-level items."
+          "description": "Id of the containing `flex`, `carousel`, `choice-group` or `group` item; null for top-level items."
         },
         "type": {
           "type": "string",
@@ -4243,6 +5688,10 @@
     "HtmlBlockItemConfig": {
       "type": "object",
       "properties": {
+        "sectionItemId": {
+          "type": "string",
+          "description": "Id of the saved-section item this item was copied from. The editor's Saved Section item uses it to sync styles between copies; not rendered. Leave it as it is and never add one."
+        },
         "name": {
           "type": "string",
           "description": "Editor label for the block."
@@ -4302,7 +5751,7 @@
               "type": "null"
             }
           ],
-          "description": "Hide the item on some device sizes; null means visible everywhere."
+          "description": "Hide the item on some or all device sizes, or lock it in the editor; null means visible everywhere."
         },
         "side": {
           "type": [
@@ -4321,7 +5770,7 @@
             "string",
             "null"
           ],
-          "description": "Id of the containing `flex` or `group` item; null for top-level items."
+          "description": "Id of the containing `flex`, `carousel`, `choice-group` or `group` item; null for top-level items."
         },
         "type": {
           "type": "string",
@@ -4343,6 +5792,10 @@
     "RatingItemConfig": {
       "type": "object",
       "properties": {
+        "sectionItemId": {
+          "type": "string",
+          "description": "Id of the saved-section item this item was copied from. The editor's Saved Section item uses it to sync styles between copies; not rendered. Leave it as it is and never add one."
+        },
         "fieldName": {
           "type": "string",
           "description": "Key of the answer in the submission."
@@ -4463,7 +5916,7 @@
               "type": "null"
             }
           ],
-          "description": "Hide the item on some device sizes; null means visible everywhere."
+          "description": "Hide the item on some or all device sizes, or lock it in the editor; null means visible everywhere."
         },
         "side": {
           "type": [
@@ -4482,7 +5935,7 @@
             "string",
             "null"
           ],
-          "description": "Id of the containing `flex` or `group` item; null for top-level items."
+          "description": "Id of the containing `flex`, `carousel`, `choice-group` or `group` item; null for top-level items."
         },
         "type": {
           "type": "string",
@@ -4539,7 +5992,7 @@
               "type": "null"
             }
           ],
-          "description": "Hide the item on some device sizes; null means visible everywhere."
+          "description": "Hide the item on some or all device sizes, or lock it in the editor; null means visible everywhere."
         },
         "side": {
           "type": [
@@ -4558,7 +6011,7 @@
             "string",
             "null"
           ],
-          "description": "Id of the containing `flex` or `group` item; null for top-level items."
+          "description": "Id of the containing `flex`, `carousel`, `choice-group` or `group` item; null for top-level items."
         },
         "type": {
           "type": "string",
@@ -4579,6 +6032,10 @@
     "FlexItemConfig": {
       "type": "object",
       "properties": {
+        "sectionItemId": {
+          "type": "string",
+          "description": "Id of the saved-section item this item was copied from. The editor's Saved Section item uses it to sync styles between copies; not rendered. Leave it as it is and never add one."
+        },
         "presetIds": {
           "type": "array",
           "items": {
@@ -4600,10 +6057,45 @@
         "title": {
           "type": "string",
           "description": "Name of the Box in the editor's layer list; not rendered."
+        },
+        "savedSection": {
+          "$ref": "#/definitions/SavedSectionRef",
+          "description": "Saved section this Box was inserted from, as it was named at insert time. The editor shows it as a label in the layer list; not rendered, and the Box stays an independent copy."
+        },
+        "savedSectionSlot": {
+          "type": "boolean",
+          "description": "Marks a \"Saved Section\" item from the editor: the user picks a saved section in its settings and the Box holds a copy of it. Not rendered; leave it as it is and never add one."
+        },
+        "choiceValue": {
+          "type": "string",
+          "description": "Direct child of a `choice-group`: the value submitted when the visitor picks this Box. Unique within the group."
         }
       },
       "additionalProperties": false,
       "description": "`flex` item — a layout Box whose children are laid out by `style_info.display` (flex, stack or grid)."
+    },
+    "SavedSectionRef": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Saved section id."
+        },
+        "name": {
+          "type": "string",
+          "description": "Section name when the Box was inserted."
+        },
+        "version": {
+          "type": "number",
+          "description": "Style version of the section this copy last synced with."
+        }
+      },
+      "required": [
+        "id",
+        "name"
+      ],
+      "additionalProperties": false,
+      "description": "A saved section a Box was inserted from."
     },
     "CouponItem": {
       "type": "object",
@@ -4640,7 +6132,7 @@
               "type": "null"
             }
           ],
-          "description": "Hide the item on some device sizes; null means visible everywhere."
+          "description": "Hide the item on some or all device sizes, or lock it in the editor; null means visible everywhere."
         },
         "side": {
           "type": [
@@ -4659,7 +6151,7 @@
             "string",
             "null"
           ],
-          "description": "Id of the containing `flex` or `group` item; null for top-level items."
+          "description": "Id of the containing `flex`, `carousel`, `choice-group` or `group` item; null for top-level items."
         },
         "type": {
           "type": "string",
@@ -5081,7 +6573,7 @@
               "type": "null"
             }
           ],
-          "description": "Hide the item on some device sizes; null means visible everywhere."
+          "description": "Hide the item on some or all device sizes, or lock it in the editor; null means visible everywhere."
         },
         "side": {
           "type": [
@@ -5100,7 +6592,7 @@
             "string",
             "null"
           ],
-          "description": "Id of the containing `flex` or `group` item; null for top-level items."
+          "description": "Id of the containing `flex`, `carousel`, `choice-group` or `group` item; null for top-level items."
         },
         "type": {
           "type": "string",
@@ -5121,6 +6613,10 @@
     "IconItemConfig": {
       "type": "object",
       "properties": {
+        "sectionItemId": {
+          "type": "string",
+          "description": "Id of the saved-section item this item was copied from. The editor's Saved Section item uses it to sync styles between copies; not rendered. Leave it as it is and never add one."
+        },
         "icon": {
           "$ref": "#/definitions/ItemIcon",
           "description": "The icon to draw."
@@ -5132,6 +6628,2010 @@
       },
       "additionalProperties": false,
       "description": "`icon` item — a library icon standing on its own."
+    },
+    "CarouselItem": {
+      "type": "object",
+      "properties": {
+        "style_info": {
+          "$ref": "#/definitions/ItemStyleInfo",
+          "description": "Visual styles of the item."
+        },
+        "error_style_info": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/ItemStyleInfo"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Styles applied in the error state (`success_message` items)."
+        },
+        "id": {
+          "type": "string",
+          "description": "Existing item id to update; omit to create the item."
+        },
+        "order_index": {
+          "type": "integer",
+          "description": "Accepted for round-tripping only: on save the server assigns the position from the item's index in the page's `items` array. Write items in reading order."
+        },
+        "visibility": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/SaveDocumentItemVisibilityDto"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Hide the item on some or all device sizes, or lock it in the editor; null means visible everywhere."
+        },
+        "side": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "left",
+            "right",
+            null
+          ],
+          "description": "`2-column` template only: which column the item sits in."
+        },
+        "parent_id": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Id of the containing `flex`, `carousel`, `choice-group` or `group` item; null for top-level items."
+        },
+        "type": {
+          "type": "string",
+          "const": "carousel",
+          "description": "Item type."
+        },
+        "config": {
+          "$ref": "#/definitions/CarouselItemConfig",
+          "description": "Carousel settings."
+        }
+      },
+      "required": [
+        "type"
+      ],
+      "additionalProperties": false,
+      "description": "A carousel; its slides are the items whose `parent_id` points at it, in order."
+    },
+    "CarouselItemConfig": {
+      "type": "object",
+      "properties": {
+        "sectionItemId": {
+          "type": "string",
+          "description": "Id of the saved-section item this item was copied from. The editor's Saved Section item uses it to sync styles between copies; not rendered. Leave it as it is and never add one."
+        },
+        "direction": {
+          "type": "string",
+          "enum": [
+            "horizontal",
+            "vertical"
+          ],
+          "description": "`horizontal` or `vertical` (vertical needs `layout.height`). Default `horizontal`."
+        },
+        "layout": {
+          "$ref": "#/definitions/CarouselLayout",
+          "description": "Slide sizing."
+        },
+        "effect": {
+          "$ref": "#/definitions/CarouselEffect",
+          "description": "Transition between views. Default `slide`."
+        },
+        "speedMs": {
+          "type": "number",
+          "description": "Transition length in ms. Default 450."
+        },
+        "easing": {
+          "type": "string",
+          "enum": [
+            "ease",
+            "ease-in-out",
+            "linear",
+            "spring"
+          ],
+          "description": "Transition curve; `spring` overshoots slightly. Default `ease`."
+        },
+        "loop": {
+          "type": "string",
+          "enum": [
+            "none",
+            "rewind",
+            "infinite"
+          ],
+          "description": "`none` stops at both ends, `rewind` jumps back to the start from the end, `infinite` keeps going in the same direction (needs one row; more rows rewind). Default `none`."
+        },
+        "startIndex": {
+          "type": "number",
+          "description": "Zero-based slide shown first. Default 0."
+        },
+        "autoplay": {
+          "$ref": "#/definitions/CarouselAutoplay",
+          "description": "Timer advance."
+        },
+        "dots": {
+          "$ref": "#/definitions/CarouselDots",
+          "description": "Position indicator."
+        },
+        "arrows": {
+          "$ref": "#/definitions/CarouselArrows",
+          "description": "Previous / next buttons."
+        },
+        "draggable": {
+          "type": "boolean",
+          "description": "Accept swipe and drag. Default true."
+        },
+        "htmlId": {
+          "type": "string",
+          "description": "DOM id for the carousel so `#that-id` links scroll to it."
+        },
+        "title": {
+          "type": "string",
+          "description": "Name of the carousel in the editor's layer list; not rendered."
+        },
+        "label": {
+          "type": "string",
+          "description": "Accessible name of the carousel region. Default \"Carousel\". Translatable."
+        },
+        "prevLabel": {
+          "type": "string",
+          "description": "Accessible name of the previous button. Default \"Previous slide\". Translatable."
+        },
+        "nextLabel": {
+          "type": "string",
+          "description": "Accessible name of the next button. Default \"Next slide\". Translatable."
+        },
+        "i18n": {
+          "$ref": "#/definitions/LocalizedFieldMap",
+          "description": "Translations of `label`, `prevLabel` and `nextLabel`, keyed by locale: `{ \"de\": { \"label\": \"Bewertungen\" } }`."
+        },
+        "savedSection": {
+          "$ref": "#/definitions/SavedSectionRef",
+          "description": "Saved section this carousel was inserted from; editor label only."
+        },
+        "responsive": {
+          "type": "object",
+          "properties": {
+            "tablet": {
+              "$ref": "#/definitions/CarouselSettings",
+              "description": "Tablet changes."
+            },
+            "mobile": {
+              "$ref": "#/definitions/CarouselSettings",
+              "description": "Mobile changes."
+            }
+          },
+          "additionalProperties": false,
+          "description": "Per-device changes: tablet (≤1024px) starts from desktop, mobile (≤768px) starts from tablet; set only what differs."
+        }
+      },
+      "additionalProperties": false,
+      "description": "`carousel` item — a container whose direct children are its slides; any item can be a slide (use a `flex` Box for a slide with several items)."
+    },
+    "CarouselLayout": {
+      "type": "object",
+      "properties": {
+        "perView": {
+          "type": "number",
+          "description": "Slides visible at once. Decimals show part of the next slide (e.g. `1.2`); `fade`/`zoom`/`flip`/`blur` round down. Default 1."
+        },
+        "rows": {
+          "type": "number",
+          "description": "Rows (columns when vertical) of slides in one view; slides fill each column before the next. Default 1."
+        },
+        "step": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "string",
+              "const": "view"
+            }
+          ],
+          "description": "Slides moved by one arrow click, dot step or swipe; `view` moves a whole view. Default 1."
+        },
+        "gap": {
+          "type": "string",
+          "description": "Space between slides, CSS length. Default `16px`."
+        },
+        "peek": {
+          "type": "string",
+          "description": "Padding at both ends of the track so the neighbouring slides peek in, CSS length. Default `0px`."
+        },
+        "height": {
+          "type": "string",
+          "description": "Height of the slide area, CSS length. Needed for `vertical`; elsewhere blank fits the tallest slide."
+        },
+        "align": {
+          "type": "string",
+          "enum": [
+            "start",
+            "center"
+          ],
+          "description": "Where a slide lines up when it lands: `start` or `center` (use with a decimal `perView`). Default `start`."
+        }
+      },
+      "additionalProperties": false,
+      "description": "Slide sizing of a `carousel`."
+    },
+    "CarouselEffect": {
+      "type": "string",
+      "enum": [
+        "slide",
+        "fade",
+        "zoom",
+        "zoom-out",
+        "flip",
+        "blur"
+      ],
+      "description": "How a `carousel` moves between views. `slide` moves the track; the others swap one view for the next in place."
+    },
+    "CarouselAutoplay": {
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "description": "Advance on a timer. Default false. Visitors who prefer reduced motion never get autoplay."
+        },
+        "delayMs": {
+          "type": "number",
+          "description": "Time each view stays, ms. Default 4000."
+        },
+        "pauseOnHover": {
+          "type": "boolean",
+          "description": "Pause while the pointer is over the carousel or focus is inside it. Default true."
+        },
+        "stopOnInteraction": {
+          "type": "boolean",
+          "description": "Stop for good once the visitor uses the arrows, dots or a swipe. Default false."
+        },
+        "pauseButton": {
+          "type": "boolean",
+          "description": "Show a pause / play button beside the dots (on its own under the slides when dots are off). Default false."
+        }
+      },
+      "additionalProperties": false,
+      "description": "Autoplay of a `carousel`."
+    },
+    "CarouselDots": {
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "description": "Show the indicator. Default true."
+        },
+        "style": {
+          "type": "string",
+          "enum": [
+            "dots",
+            "pills",
+            "lines",
+            "numbers",
+            "fraction",
+            "progress"
+          ],
+          "description": "`dots` round dots, `pills` dots with a wide active one, `lines` short bars, `numbers` numbered buttons, `fraction` \"2 / 5\", `progress` a filling bar. Default `dots`."
+        },
+        "position": {
+          "type": "string",
+          "enum": [
+            "below",
+            "overlay-bottom",
+            "overlay-top"
+          ],
+          "description": "`below` under the slides, `overlay-bottom` / `overlay-top` on top of them. Default `below`."
+        },
+        "align": {
+          "type": "string",
+          "enum": [
+            "start",
+            "center",
+            "end"
+          ],
+          "description": "Horizontal alignment. Default `center`."
+        },
+        "size": {
+          "type": "number",
+          "description": "Dot size in px; bars, numbers and the fraction scale from it. Default 8."
+        },
+        "gap": {
+          "type": "number",
+          "description": "Space between dots in px. Default 8."
+        },
+        "color": {
+          "type": "string",
+          "description": "Color of the inactive dots: hex or a `brand:` reference. Default a 30% black."
+        },
+        "activeColor": {
+          "type": "string",
+          "description": "Color of the active dot: hex or a `brand:` reference. Default the brand primary."
+        }
+      },
+      "additionalProperties": false,
+      "description": "Position indicator of a `carousel`."
+    },
+    "CarouselArrows": {
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "description": "Show the buttons. Default true."
+        },
+        "icon": {
+          "type": "string",
+          "enum": [
+            "chevron",
+            "arrow",
+            "caret",
+            "custom"
+          ],
+          "description": "Glyph: `chevron`, `arrow`, `caret`, or `custom` to draw `customIcon`. Default `chevron`."
+        },
+        "customIcon": {
+          "$ref": "#/definitions/ItemIcon",
+          "description": "Library icon of the next button when `icon` is `custom`; the previous button shows it mirrored. Its own `color` is ignored: `iconColor` paints it."
+        },
+        "position": {
+          "type": "string",
+          "enum": [
+            "sides-inside",
+            "sides-outside",
+            "bottom-left",
+            "bottom-center",
+            "bottom-right"
+          ],
+          "description": "`sides-inside` over the slide edges, `sides-outside` beside the slides, `bottom-left` / `bottom-center` / `bottom-right` together under them. Default `sides-inside`."
+        },
+        "size": {
+          "type": "number",
+          "description": "Button size in px. Default 40."
+        },
+        "iconColor": {
+          "type": "string",
+          "description": "Glyph color: hex or a `brand:` reference. Default `#111111`."
+        },
+        "background": {
+          "type": "string",
+          "description": "Button fill: hex or a `brand:` reference; `transparent` for none. Default `#ffffff`."
+        },
+        "radius": {
+          "type": "string",
+          "description": "Corner radius, CSS length; `50%` makes a circle. Default `50%`."
+        },
+        "borderWidth": {
+          "type": "number",
+          "description": "Border width in px. Default 0."
+        },
+        "borderColor": {
+          "type": "string",
+          "description": "Border color: hex or a `brand:` reference."
+        },
+        "hideAtEdges": {
+          "type": "boolean",
+          "description": "Hide (instead of dim) the button that cannot move, at either end when `loop` is `none`. Default false."
+        }
+      },
+      "additionalProperties": false,
+      "description": "Previous / next buttons of a `carousel`."
+    },
+    "CarouselSettings": {
+      "type": "object",
+      "properties": {
+        "direction": {
+          "type": "string",
+          "enum": [
+            "horizontal",
+            "vertical"
+          ],
+          "description": "`horizontal` or `vertical` (vertical needs `layout.height`). Default `horizontal`."
+        },
+        "layout": {
+          "$ref": "#/definitions/CarouselLayout",
+          "description": "Slide sizing."
+        },
+        "effect": {
+          "$ref": "#/definitions/CarouselEffect",
+          "description": "Transition between views. Default `slide`."
+        },
+        "speedMs": {
+          "type": "number",
+          "description": "Transition length in ms. Default 450."
+        },
+        "easing": {
+          "type": "string",
+          "enum": [
+            "ease",
+            "ease-in-out",
+            "linear",
+            "spring"
+          ],
+          "description": "Transition curve; `spring` overshoots slightly. Default `ease`."
+        },
+        "loop": {
+          "type": "string",
+          "enum": [
+            "none",
+            "rewind",
+            "infinite"
+          ],
+          "description": "`none` stops at both ends, `rewind` jumps back to the start from the end, `infinite` keeps going in the same direction (needs one row; more rows rewind). Default `none`."
+        },
+        "startIndex": {
+          "type": "number",
+          "description": "Zero-based slide shown first. Default 0."
+        },
+        "autoplay": {
+          "$ref": "#/definitions/CarouselAutoplay",
+          "description": "Timer advance."
+        },
+        "dots": {
+          "$ref": "#/definitions/CarouselDots",
+          "description": "Position indicator."
+        },
+        "arrows": {
+          "$ref": "#/definitions/CarouselArrows",
+          "description": "Previous / next buttons."
+        },
+        "draggable": {
+          "type": "boolean",
+          "description": "Accept swipe and drag. Default true."
+        }
+      },
+      "additionalProperties": false,
+      "description": "Every carousel setting that can differ per device."
+    },
+    "CountdownItem": {
+      "type": "object",
+      "properties": {
+        "style_info": {
+          "$ref": "#/definitions/ItemStyleInfo",
+          "description": "Visual styles of the item."
+        },
+        "error_style_info": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/ItemStyleInfo"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Styles applied in the error state (`success_message` items)."
+        },
+        "id": {
+          "type": "string",
+          "description": "Existing item id to update; omit to create the item."
+        },
+        "order_index": {
+          "type": "integer",
+          "description": "Accepted for round-tripping only: on save the server assigns the position from the item's index in the page's `items` array. Write items in reading order."
+        },
+        "visibility": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/SaveDocumentItemVisibilityDto"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Hide the item on some or all device sizes, or lock it in the editor; null means visible everywhere."
+        },
+        "side": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "left",
+            "right",
+            null
+          ],
+          "description": "`2-column` template only: which column the item sits in."
+        },
+        "parent_id": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Id of the containing `flex`, `carousel`, `choice-group` or `group` item; null for top-level items."
+        },
+        "type": {
+          "type": "string",
+          "const": "countdown",
+          "description": "Item type."
+        },
+        "config": {
+          "$ref": "#/definitions/CountdownItemConfig",
+          "description": "Countdown settings."
+        }
+      },
+      "required": [
+        "type"
+      ],
+      "additionalProperties": false,
+      "description": "A live countdown timer."
+    },
+    "CountdownItemConfig": {
+      "type": "object",
+      "properties": {
+        "sectionItemId": {
+          "type": "string",
+          "description": "Id of the saved-section item this item was copied from. The editor's Saved Section item uses it to sync styles between copies; not rendered. Leave it as it is and never add one."
+        },
+        "align": {
+          "type": "string",
+          "enum": [
+            "start",
+            "center",
+            "end"
+          ],
+          "description": "Horizontal alignment of the units. Default `center`."
+        },
+        "gap": {
+          "type": "number",
+          "description": "Space between units in px. Default 8.",
+          "minimum": 0,
+          "maximum": 200
+        },
+        "digits": {
+          "$ref": "#/definitions/CountdownDigits",
+          "description": "Digit text."
+        },
+        "box": {
+          "$ref": "#/definitions/CountdownBox",
+          "description": "Unit boxes (boxes format)."
+        },
+        "labels": {
+          "$ref": "#/definitions/CountdownLabels",
+          "description": "Unit labels."
+        },
+        "separator": {
+          "$ref": "#/definitions/CountdownSeparator",
+          "description": "Separator between units."
+        },
+        "ended": {
+          "$ref": "#/definitions/CountdownEndedText",
+          "description": "End message look (`onEnd: \"text\"`)."
+        },
+        "mode": {
+          "type": "string",
+          "enum": [
+            "fixed",
+            "evergreen"
+          ],
+          "description": "`fixed` counts to `endLocal` in `timeZone`, the same for everyone; `evergreen` runs `durationSeconds` from each visitor's first view. Default `evergreen`."
+        },
+        "endLocal": {
+          "type": "string",
+          "description": "End date and wall-clock time in `timeZone`, `YYYY-MM-DDTHH:mm` (fixed mode).",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}$"
+        },
+        "timeZone": {
+          "type": "string",
+          "description": "IANA time zone of `endLocal`, e.g. `America/New_York`. Default `UTC`."
+        },
+        "repeat": {
+          "type": "string",
+          "enum": [
+            "none",
+            "daily",
+            "weekly"
+          ],
+          "description": "Fixed mode: after the end, count to the same time next `daily` or `weekly`; `none` ends for good. Default `none`."
+        },
+        "durationSeconds": {
+          "type": "integer",
+          "description": "Evergreen length in seconds (1 second to 30 days). Default 900.",
+          "minimum": 1,
+          "maximum": 2592000
+        },
+        "restart": {
+          "type": "boolean",
+          "description": "Evergreen: start again from the full length when it reaches zero instead of ending. Default false."
+        },
+        "hideDays": {
+          "type": "boolean",
+          "description": "Hide the days unit; its time rolls into hours."
+        },
+        "hideSeconds": {
+          "type": "boolean",
+          "description": "Hide the seconds unit."
+        },
+        "format": {
+          "type": "string",
+          "enum": [
+            "boxes",
+            "text"
+          ],
+          "description": "`boxes` one box per unit; `text` one line like `2d 04h 13m 09s`. Default `boxes`."
+        },
+        "labelDays": {
+          "type": "string",
+          "description": "Days label; blank uses the visitor's language. Translatable."
+        },
+        "labelHours": {
+          "type": "string",
+          "description": "Hours label; blank uses the visitor's language. Translatable."
+        },
+        "labelMinutes": {
+          "type": "string",
+          "description": "Minutes label; blank uses the visitor's language. Translatable."
+        },
+        "labelSeconds": {
+          "type": "string",
+          "description": "Seconds label; blank uses the visitor's language. Translatable."
+        },
+        "onEnd": {
+          "type": "string",
+          "enum": [
+            "hide",
+            "text",
+            "page"
+          ],
+          "description": "At zero: `hide` the timer, show `endText` (`text`), or go to `targetPageId` (`page`). Default `hide`. Ignored while `restart` or `repeat` keeps the timer going."
+        },
+        "endText": {
+          "type": "string",
+          "description": "Plain text shown at zero when `onEnd` is `text`. Translatable.",
+          "maxLength": 200
+        },
+        "targetPageId": {
+          "type": "string",
+          "description": "Page id to show at zero when `onEnd` is `page`; must be a page of this document."
+        },
+        "i18n": {
+          "$ref": "#/definitions/LocalizedFieldMap",
+          "description": "Translations of the labels and `endText`, keyed by locale: `{ \"de\": { \"endText\": \"Vorbei\" } }`."
+        },
+        "responsive": {
+          "type": "object",
+          "properties": {
+            "tablet": {
+              "$ref": "#/definitions/CountdownDesign",
+              "description": "Tablet changes."
+            },
+            "mobile": {
+              "$ref": "#/definitions/CountdownDesign",
+              "description": "Mobile changes."
+            }
+          },
+          "additionalProperties": false,
+          "description": "Per-device look changes: tablet (≤1024px) starts from desktop, mobile (≤768px) from tablet; set only what differs."
+        }
+      },
+      "additionalProperties": false,
+      "description": "`countdown` item — a live timer to a date or for a fixed time from the visitor's first view."
+    },
+    "CountdownDigits": {
+      "type": "object",
+      "properties": {
+        "color": {
+          "type": "string",
+          "description": "Digit color. Default `#ffffff` in boxes, the text color otherwise."
+        },
+        "size": {
+          "type": "number",
+          "description": "Font size in px. Default 28.",
+          "minimum": 8,
+          "maximum": 200
+        },
+        "font": {
+          "type": "string",
+          "description": "Font family; blank uses the project font."
+        },
+        "fontUrl": {
+          "type": "string",
+          "description": "Font file or Google Fonts stylesheet URL for `font`, from the workspace fonts."
+        },
+        "weight": {
+          "type": "string",
+          "description": "CSS font weight, e.g. `400`, `700`. Default `700`."
+        },
+        "italic": {
+          "type": "boolean",
+          "description": "Italic digits."
+        },
+        "underline": {
+          "type": "boolean",
+          "description": "Underlined digits."
+        },
+        "strike": {
+          "type": "boolean",
+          "description": "Struck-through digits."
+        },
+        "letterSpacing": {
+          "type": "number",
+          "description": "Letter spacing in px.",
+          "minimum": -10,
+          "maximum": 40
+        }
+      },
+      "additionalProperties": false,
+      "description": "Text look of the `countdown` digits. Colors take hex, rgba, a CSS gradient or a `brand:` reference."
+    },
+    "CountdownBox": {
+      "type": "object",
+      "properties": {
+        "background": {
+          "type": "string",
+          "description": "Fill: color or CSS gradient. Default `#1d1d1f`; `transparent` for none."
+        },
+        "width": {
+          "type": "number",
+          "description": "Minimum width in px; 0 fits the digits. Default 64.",
+          "minimum": 0,
+          "maximum": 400
+        },
+        "height": {
+          "type": "number",
+          "description": "Height in px; 0 fits the digits. Default 64.",
+          "minimum": 0,
+          "maximum": 400
+        },
+        "radius": {
+          "type": "number",
+          "description": "Corner radius in px. Default 8.",
+          "minimum": 0,
+          "maximum": 200
+        },
+        "borderWidth": {
+          "type": "number",
+          "description": "Border width in px. Default 0.",
+          "minimum": 0,
+          "maximum": 20
+        },
+        "borderColor": {
+          "type": "string",
+          "description": "Border color."
+        },
+        "borderStyle": {
+          "type": "string",
+          "enum": [
+            "solid",
+            "dashed",
+            "dotted"
+          ],
+          "description": "Border line. Default `solid`."
+        },
+        "shadow": {
+          "type": "string",
+          "enum": [
+            "none",
+            "small",
+            "medium",
+            "large"
+          ],
+          "description": "Drop shadow. Default `none`."
+        },
+        "shadowColor": {
+          "type": "string",
+          "description": "Shadow color. Default `rgba(0,0,0,0.25)`."
+        }
+      },
+      "additionalProperties": false,
+      "description": "The box around each `countdown` unit (`format: \"boxes\"`)."
+    },
+    "CountdownLabels": {
+      "type": "object",
+      "properties": {
+        "position": {
+          "type": "string",
+          "enum": [
+            "below",
+            "above",
+            "none"
+          ],
+          "description": "`below` or `above` the digits, or `none` to hide them. Default `below`."
+        },
+        "color": {
+          "type": "string",
+          "description": "Label color. Default `#6b7280`."
+        },
+        "size": {
+          "type": "number",
+          "description": "Font size in px. Default 12.",
+          "minimum": 6,
+          "maximum": 80
+        },
+        "font": {
+          "type": "string",
+          "description": "Font family; blank uses the project font."
+        },
+        "fontUrl": {
+          "type": "string",
+          "description": "Font file or Google Fonts stylesheet URL for `font`, from the workspace fonts."
+        },
+        "weight": {
+          "type": "string",
+          "description": "CSS font weight. Default `500`."
+        },
+        "uppercase": {
+          "type": "boolean",
+          "description": "Upper-case the labels. Default true."
+        },
+        "letterSpacing": {
+          "type": "number",
+          "description": "Letter spacing in px. Default 0.5.",
+          "minimum": -10,
+          "maximum": 40
+        },
+        "gap": {
+          "type": "number",
+          "description": "Space between digits and label in px. Default 6.",
+          "minimum": 0,
+          "maximum": 100
+        }
+      },
+      "additionalProperties": false,
+      "description": "Unit labels (\"Days\", \"Hours\"…) of a `countdown`."
+    },
+    "CountdownSeparator": {
+      "type": "object",
+      "properties": {
+        "style": {
+          "type": "string",
+          "enum": [
+            "colon",
+            "dot",
+            "slash",
+            "none"
+          ],
+          "description": "`colon` (:), `dot` (·), `slash` (/) or `none`. Default `colon`."
+        },
+        "color": {
+          "type": "string",
+          "description": "Separator color. Default the digit color in text format, `#1d1d1f` in boxes."
+        },
+        "size": {
+          "type": "number",
+          "description": "Font size in px. Default the digit size.",
+          "minimum": 6,
+          "maximum": 200
+        }
+      },
+      "additionalProperties": false,
+      "description": "Mark between `countdown` units."
+    },
+    "CountdownEndedText": {
+      "type": "object",
+      "properties": {
+        "color": {
+          "type": "string",
+          "description": "Text color. Default the digit color."
+        },
+        "size": {
+          "type": "number",
+          "description": "Font size in px. Default 18.",
+          "minimum": 8,
+          "maximum": 120
+        }
+      },
+      "additionalProperties": false,
+      "description": "Look of the `endText` message."
+    },
+    "CountdownDesign": {
+      "type": "object",
+      "properties": {
+        "align": {
+          "type": "string",
+          "enum": [
+            "start",
+            "center",
+            "end"
+          ],
+          "description": "Horizontal alignment of the units. Default `center`."
+        },
+        "gap": {
+          "type": "number",
+          "description": "Space between units in px. Default 8.",
+          "minimum": 0,
+          "maximum": 200
+        },
+        "digits": {
+          "$ref": "#/definitions/CountdownDigits",
+          "description": "Digit text."
+        },
+        "box": {
+          "$ref": "#/definitions/CountdownBox",
+          "description": "Unit boxes (boxes format)."
+        },
+        "labels": {
+          "$ref": "#/definitions/CountdownLabels",
+          "description": "Unit labels."
+        },
+        "separator": {
+          "$ref": "#/definitions/CountdownSeparator",
+          "description": "Separator between units."
+        },
+        "ended": {
+          "$ref": "#/definitions/CountdownEndedText",
+          "description": "End message look (`onEnd: \"text\"`)."
+        }
+      },
+      "additionalProperties": false,
+      "description": "Every `countdown` look setting that can differ per device."
+    },
+    "SocialLinksItem": {
+      "type": "object",
+      "properties": {
+        "style_info": {
+          "$ref": "#/definitions/ItemStyleInfo",
+          "description": "Visual styles of the item."
+        },
+        "error_style_info": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/ItemStyleInfo"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Styles applied in the error state (`success_message` items)."
+        },
+        "id": {
+          "type": "string",
+          "description": "Existing item id to update; omit to create the item."
+        },
+        "order_index": {
+          "type": "integer",
+          "description": "Accepted for round-tripping only: on save the server assigns the position from the item's index in the page's `items` array. Write items in reading order."
+        },
+        "visibility": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/SaveDocumentItemVisibilityDto"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Hide the item on some or all device sizes, or lock it in the editor; null means visible everywhere."
+        },
+        "side": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "left",
+            "right",
+            null
+          ],
+          "description": "`2-column` template only: which column the item sits in."
+        },
+        "parent_id": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Id of the containing `flex`, `carousel`, `choice-group` or `group` item; null for top-level items."
+        },
+        "type": {
+          "type": "string",
+          "const": "social-links",
+          "description": "Item type."
+        },
+        "config": {
+          "$ref": "#/definitions/SocialLinksItemConfig",
+          "description": "Social buttons settings."
+        }
+      },
+      "required": [
+        "type"
+      ],
+      "additionalProperties": false,
+      "description": "A row of follow or share buttons for social networks."
+    },
+    "SocialLinksItemConfig": {
+      "type": "object",
+      "properties": {
+        "sectionItemId": {
+          "type": "string",
+          "description": "Id of the saved-section item this item was copied from. The editor's Saved Section item uses it to sync styles between copies; not rendered. Leave it as it is and never add one."
+        },
+        "layout": {
+          "type": "string",
+          "enum": [
+            "row",
+            "wrap",
+            "grid",
+            "column"
+          ],
+          "description": "`row` one line (scrolls sideways when full), `wrap` wraps onto more lines, `grid` equal columns, `column` stacked. Default `wrap`."
+        },
+        "columns": {
+          "type": "integer",
+          "description": "Columns in `grid` layout. Default 3.",
+          "minimum": 2,
+          "maximum": 6
+        },
+        "align": {
+          "type": "string",
+          "enum": [
+            "start",
+            "center",
+            "end"
+          ],
+          "description": "Horizontal alignment of the buttons. Default `center`."
+        },
+        "gap": {
+          "type": "number",
+          "description": "Space between buttons in px. Default 12.",
+          "minimum": 0,
+          "maximum": 80
+        },
+        "size": {
+          "type": "number",
+          "description": "Icon glyph size in px. Default 20.",
+          "minimum": 12,
+          "maximum": 64
+        },
+        "padding": {
+          "type": "number",
+          "description": "Space between the glyph and the button edge in px. Default 10.",
+          "minimum": 0,
+          "maximum": 40
+        },
+        "shape": {
+          "type": "string",
+          "enum": [
+            "none",
+            "circle",
+            "rounded",
+            "square"
+          ],
+          "description": "Button outline: `circle`, `rounded` (uses `radius`), `square`, or `none` for a bare glyph. Default `circle`."
+        },
+        "radius": {
+          "type": "number",
+          "description": "Corner radius in px for `rounded`. Default 8.",
+          "minimum": 0,
+          "maximum": 40
+        },
+        "colorMode": {
+          "type": "string",
+          "enum": [
+            "brand",
+            "mono"
+          ],
+          "description": "`brand` paints each button in its network's color; `mono` uses `background` and `iconColor` for all. Default `brand`."
+        },
+        "background": {
+          "type": "string",
+          "description": "Button fill in `mono` mode (in `brand` mode it is the network color). Default `#111827`. Takes hex, rgba, a CSS gradient or `brand:`."
+        },
+        "iconColor": {
+          "type": "string",
+          "description": "Glyph color on a filled button. With shape `none` the glyph takes the network color (`brand`) or `background` (`mono`). Default `#ffffff`."
+        },
+        "invert": {
+          "type": "boolean",
+          "description": "Swap fill and glyph: a white (or `iconColor`) button with the glyph in the network or `background` color. Default false."
+        },
+        "borderWidth": {
+          "type": "number",
+          "description": "Border width in px. Default 0.",
+          "minimum": 0,
+          "maximum": 10
+        },
+        "borderColor": {
+          "type": "string",
+          "description": "Border color. Default `currentColor`."
+        },
+        "borderStyle": {
+          "type": "string",
+          "enum": [
+            "solid",
+            "dashed",
+            "dotted"
+          ],
+          "description": "Border line. Default `solid`."
+        },
+        "shadow": {
+          "type": "string",
+          "enum": [
+            "none",
+            "small",
+            "medium",
+            "large"
+          ],
+          "description": "Drop shadow. Default `none`."
+        },
+        "shadowColor": {
+          "type": "string",
+          "description": "Shadow color. Default `rgba(0,0,0,0.25)`."
+        },
+        "opacity": {
+          "type": "number",
+          "description": "Button opacity in percent. Default 100.",
+          "minimum": 10,
+          "maximum": 100
+        },
+        "hover": {
+          "type": "string",
+          "enum": [
+            "none",
+            "lift",
+            "grow",
+            "fade"
+          ],
+          "description": "Pointer hover effect: `lift`, `grow`, `fade` or `none`. Skipped for visitors who prefer reduced motion. Default `lift`."
+        },
+        "showLabels": {
+          "type": "boolean",
+          "description": "Show the network name (or the link's `label`) beside each icon. Default false."
+        },
+        "labels": {
+          "$ref": "#/definitions/SocialLinksLabels",
+          "description": "Label text look."
+        },
+        "mode": {
+          "type": "string",
+          "enum": [
+            "follow",
+            "share"
+          ],
+          "description": "`follow` opens the brand's profiles; `share` shares this page. Default `follow`."
+        },
+        "links": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/SocialLink"
+          },
+          "description": "Buttons in order, up to 12, each platform valid for `mode` and used once.",
+          "maxItems": 12
+        },
+        "groupLabel": {
+          "type": "string",
+          "description": "Name read by screen readers for the whole group; blank uses \"Follow us\" or \"Share this page\". Translatable.",
+          "maxLength": 60
+        },
+        "shareText": {
+          "type": "string",
+          "description": "Share only: text sent with the link (X, WhatsApp, Threads, Telegram, Reddit title, email subject). Translatable.",
+          "maxLength": 280
+        },
+        "shareUrl": {
+          "type": "string",
+          "description": "Share only: a fixed https URL to share. Blank shares the page the visitor is on, without its query string or `#hash`, so tracking codes and tokens never travel.",
+          "maxLength": 2048
+        },
+        "nativeShare": {
+          "type": "boolean",
+          "description": "Share only: add a Share button that opens the phone's own share sheet on touch devices that have one. Default true."
+        },
+        "i18n": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": {}
+          },
+          "description": "Translations keyed by locale: `groupLabel`, `shareText`, and link labels under `links` keyed by platform, e.g. `{ \"de\": { \"groupLabel\": \"Folge uns\", \"links\": { \"email\": { \"label\": \"E-Mail\" } } } }`."
+        },
+        "responsive": {
+          "type": "object",
+          "properties": {
+            "tablet": {
+              "$ref": "#/definitions/SocialLinksDesign",
+              "description": "Tablet changes."
+            },
+            "mobile": {
+              "$ref": "#/definitions/SocialLinksDesign",
+              "description": "Mobile changes."
+            }
+          },
+          "additionalProperties": false,
+          "description": "Per-device look changes: tablet (≤1024px) starts from desktop, mobile (≤768px) from tablet; set only what differs."
+        }
+      },
+      "additionalProperties": false,
+      "description": "`social-links` item — a row of follow or share buttons for social networks."
+    },
+    "SocialLinksLabels": {
+      "type": "object",
+      "properties": {
+        "color": {
+          "type": "string",
+          "description": "Label color. Default: the icon color."
+        },
+        "size": {
+          "type": "number",
+          "description": "Font size in px. Default 14.",
+          "minimum": 8,
+          "maximum": 48
+        },
+        "font": {
+          "type": "string",
+          "description": "Font family; blank uses the project font."
+        },
+        "fontUrl": {
+          "type": "string",
+          "description": "Font file or Google Fonts stylesheet URL for `font`, from the workspace fonts."
+        },
+        "weight": {
+          "type": "string",
+          "description": "CSS font weight, e.g. `500`. Default `500`."
+        },
+        "position": {
+          "type": "string",
+          "enum": [
+            "right",
+            "below"
+          ],
+          "description": "`right` of the icon or `below` it. Default `right`."
+        }
+      },
+      "additionalProperties": false,
+      "description": "Text next to or under each icon (`showLabels`). Colors take hex, rgba or a `brand:` reference."
+    },
+    "SocialLink": {
+      "type": "object",
+      "properties": {
+        "platform": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/SocialFollowPlatform"
+            },
+            {
+              "$ref": "#/definitions/SocialSharePlatform"
+            }
+          ],
+          "description": "Network. Follow takes instagram, facebook, x, tiktok, youtube, linkedin, pinterest, threads, whatsapp, reddit, telegram or email; share takes facebook, x, linkedin, whatsapp, threads, reddit, telegram, email or copy."
+        },
+        "url": {
+          "type": "string",
+          "description": "Follow only: the profile link, https on that network's own domain (e.g. `https://www.instagram.com/brand`), or `mailto:hello@brand.com` for email. Blank keeps the button hidden on the live page. Share buttons carry no URL.",
+          "maxLength": 2048
+        },
+        "label": {
+          "type": "string",
+          "description": "Visible text when `showLabels` is on; blank shows the network name. Translated under the item's `i18n.<locale>.links.<platform>.label`.",
+          "maxLength": 60
+        },
+        "icon": {
+          "$ref": "#/definitions/ItemIcon",
+          "description": "Replaces the built-in network mark with a workspace library icon. Leave unset to keep the official mark."
+        }
+      },
+      "required": [
+        "platform"
+      ],
+      "additionalProperties": false,
+      "description": "One button of a `social-links` item."
+    },
+    "SocialFollowPlatform": {
+      "type": "string",
+      "enum": [
+        "instagram",
+        "facebook",
+        "x",
+        "tiktok",
+        "youtube",
+        "linkedin",
+        "pinterest",
+        "threads",
+        "whatsapp",
+        "reddit",
+        "telegram",
+        "email"
+      ],
+      "description": "A network a `follow` link can point at."
+    },
+    "SocialSharePlatform": {
+      "type": "string",
+      "enum": [
+        "facebook",
+        "x",
+        "linkedin",
+        "whatsapp",
+        "threads",
+        "reddit",
+        "telegram",
+        "email",
+        "copy"
+      ],
+      "description": "A way a `share` button can share the page."
+    },
+    "SocialLinksDesign": {
+      "type": "object",
+      "properties": {
+        "layout": {
+          "type": "string",
+          "enum": [
+            "row",
+            "wrap",
+            "grid",
+            "column"
+          ],
+          "description": "`row` one line (scrolls sideways when full), `wrap` wraps onto more lines, `grid` equal columns, `column` stacked. Default `wrap`."
+        },
+        "columns": {
+          "type": "integer",
+          "description": "Columns in `grid` layout. Default 3.",
+          "minimum": 2,
+          "maximum": 6
+        },
+        "align": {
+          "type": "string",
+          "enum": [
+            "start",
+            "center",
+            "end"
+          ],
+          "description": "Horizontal alignment of the buttons. Default `center`."
+        },
+        "gap": {
+          "type": "number",
+          "description": "Space between buttons in px. Default 12.",
+          "minimum": 0,
+          "maximum": 80
+        },
+        "size": {
+          "type": "number",
+          "description": "Icon glyph size in px. Default 20.",
+          "minimum": 12,
+          "maximum": 64
+        },
+        "padding": {
+          "type": "number",
+          "description": "Space between the glyph and the button edge in px. Default 10.",
+          "minimum": 0,
+          "maximum": 40
+        },
+        "shape": {
+          "type": "string",
+          "enum": [
+            "none",
+            "circle",
+            "rounded",
+            "square"
+          ],
+          "description": "Button outline: `circle`, `rounded` (uses `radius`), `square`, or `none` for a bare glyph. Default `circle`."
+        },
+        "radius": {
+          "type": "number",
+          "description": "Corner radius in px for `rounded`. Default 8.",
+          "minimum": 0,
+          "maximum": 40
+        },
+        "colorMode": {
+          "type": "string",
+          "enum": [
+            "brand",
+            "mono"
+          ],
+          "description": "`brand` paints each button in its network's color; `mono` uses `background` and `iconColor` for all. Default `brand`."
+        },
+        "background": {
+          "type": "string",
+          "description": "Button fill in `mono` mode (in `brand` mode it is the network color). Default `#111827`. Takes hex, rgba, a CSS gradient or `brand:`."
+        },
+        "iconColor": {
+          "type": "string",
+          "description": "Glyph color on a filled button. With shape `none` the glyph takes the network color (`brand`) or `background` (`mono`). Default `#ffffff`."
+        },
+        "invert": {
+          "type": "boolean",
+          "description": "Swap fill and glyph: a white (or `iconColor`) button with the glyph in the network or `background` color. Default false."
+        },
+        "borderWidth": {
+          "type": "number",
+          "description": "Border width in px. Default 0.",
+          "minimum": 0,
+          "maximum": 10
+        },
+        "borderColor": {
+          "type": "string",
+          "description": "Border color. Default `currentColor`."
+        },
+        "borderStyle": {
+          "type": "string",
+          "enum": [
+            "solid",
+            "dashed",
+            "dotted"
+          ],
+          "description": "Border line. Default `solid`."
+        },
+        "shadow": {
+          "type": "string",
+          "enum": [
+            "none",
+            "small",
+            "medium",
+            "large"
+          ],
+          "description": "Drop shadow. Default `none`."
+        },
+        "shadowColor": {
+          "type": "string",
+          "description": "Shadow color. Default `rgba(0,0,0,0.25)`."
+        },
+        "opacity": {
+          "type": "number",
+          "description": "Button opacity in percent. Default 100.",
+          "minimum": 10,
+          "maximum": 100
+        },
+        "hover": {
+          "type": "string",
+          "enum": [
+            "none",
+            "lift",
+            "grow",
+            "fade"
+          ],
+          "description": "Pointer hover effect: `lift`, `grow`, `fade` or `none`. Skipped for visitors who prefer reduced motion. Default `lift`."
+        },
+        "showLabels": {
+          "type": "boolean",
+          "description": "Show the network name (or the link's `label`) beside each icon. Default false."
+        },
+        "labels": {
+          "$ref": "#/definitions/SocialLinksLabels",
+          "description": "Label text look."
+        }
+      },
+      "additionalProperties": false,
+      "description": "Every `social-links` look setting that can differ per device."
+    },
+    "ChoiceGroupItem": {
+      "type": "object",
+      "properties": {
+        "style_info": {
+          "$ref": "#/definitions/ItemStyleInfo",
+          "description": "Visual styles of the item."
+        },
+        "error_style_info": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/ItemStyleInfo"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Styles applied in the error state (`success_message` items)."
+        },
+        "id": {
+          "type": "string",
+          "description": "Existing item id to update; omit to create the item."
+        },
+        "order_index": {
+          "type": "integer",
+          "description": "Accepted for round-tripping only: on save the server assigns the position from the item's index in the page's `items` array. Write items in reading order."
+        },
+        "visibility": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/SaveDocumentItemVisibilityDto"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Hide the item on some or all device sizes, or lock it in the editor; null means visible everywhere."
+        },
+        "side": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "left",
+            "right",
+            null
+          ],
+          "description": "`2-column` template only: which column the item sits in."
+        },
+        "parent_id": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Id of the containing `flex`, `carousel`, `choice-group` or `group` item; null for top-level items."
+        },
+        "type": {
+          "type": "string",
+          "const": "choice-group",
+          "description": "Item type."
+        },
+        "config": {
+          "$ref": "#/definitions/ChoiceGroupItemConfig",
+          "description": "Choice settings; `fieldName` is required."
+        }
+      },
+      "required": [
+        "type",
+        "config"
+      ],
+      "additionalProperties": false,
+      "description": "One answer picked from cards built out of Boxes (pictures, color swatches, plan cards). Every direct `flex` child with a `config.choiceValue` is an option; picking it submits that value under `fieldName`, and a direct child without one cannot be picked. An option holds only `text` (no links), `logo`, `icon` and nested `flex` items, because the whole option is the click target. The group and its options lay out like any Box (`display`, `gridTemplateColumns`, `gap`, `responsive`), and the group's `style_info.activeBackground` (`#rrggbbaa` for a tint), `activeBorderColor`, `activeBorderWidth` and `activeBoxShadow` paint the picked option. Children reference it via `parent_id`. There is no advance-on-select, so pair it with a Next or Submit button."
+    },
+    "ChoiceGroupItemConfig": {
+      "type": "object",
+      "properties": {
+        "sectionItemId": {
+          "type": "string",
+          "description": "Id of the saved-section item this item was copied from. The editor's Saved Section item uses it to sync styles between copies; not rendered. Leave it as it is and never add one."
+        },
+        "fieldName": {
+          "type": "string",
+          "description": "Key of the answer in the submission; the value of the picked option is sent under it."
+        },
+        "required": {
+          "type": "boolean",
+          "description": "Visitor must pick an option before continuing."
+        },
+        "submitOnSelect": {
+          "type": "boolean",
+          "description": "Picking an option with a click, tap or Space moves to the next page at once (submits on the last page); arrow keys only move the pick."
+        },
+        "label": {
+          "type": "string",
+          "description": "Name screen readers announce for the group; the humanized `fieldName` when empty."
+        },
+        "i18n": {
+          "$ref": "#/definitions/LocalizedFieldMap",
+          "description": "Translations of `label` per locale."
+        }
+      },
+      "required": [
+        "fieldName"
+      ],
+      "additionalProperties": false,
+      "description": "`choice-group` item — one answer picked from cards built out of Boxes."
+    },
+    "ProgressItem": {
+      "type": "object",
+      "properties": {
+        "style_info": {
+          "$ref": "#/definitions/ItemStyleInfo",
+          "description": "Visual styles of the item."
+        },
+        "error_style_info": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/ItemStyleInfo"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Styles applied in the error state (`success_message` items)."
+        },
+        "id": {
+          "type": "string",
+          "description": "Existing item id to update; omit to create the item."
+        },
+        "order_index": {
+          "type": "integer",
+          "description": "Accepted for round-tripping only: on save the server assigns the position from the item's index in the page's `items` array. Write items in reading order."
+        },
+        "visibility": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/SaveDocumentItemVisibilityDto"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Hide the item on some or all device sizes, or lock it in the editor; null means visible everywhere."
+        },
+        "side": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "left",
+            "right",
+            null
+          ],
+          "description": "`2-column` template only: which column the item sits in."
+        },
+        "parent_id": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Id of the containing `flex`, `carousel`, `choice-group` or `group` item; null for top-level items."
+        },
+        "type": {
+          "type": "string",
+          "const": "progress",
+          "description": "Item type."
+        },
+        "config": {
+          "$ref": "#/definitions/ProgressItemConfig",
+          "description": "Bar and label settings; every field is optional."
+        }
+      },
+      "required": [
+        "type"
+      ],
+      "additionalProperties": false,
+      "description": "A quiz progress bar and label that sits inside any Box, carousel or at the top level of a page. It shows the same numbers and label as the card-level `progress_bar` and uses its own style fields, so a page can carry one per Box. A page with a progress item does not draw the card-level bar; other pages still do. The numbers follow the card-level `start_page_id` / `end_page_id` unless the item sets its own."
+    },
+    "ProgressItemConfig": {
+      "type": "object",
+      "properties": {
+        "show_bar": {
+          "type": "boolean",
+          "description": "Draws the bar; default true. False with a label shows the label alone."
+        },
+        "show_label": {
+          "type": "boolean",
+          "description": "Draws the label. Absent: while `label_text` is set. True: `label_text`, or {current}/{total} while it is empty. False: none."
+        },
+        "color": {
+          "type": "string",
+          "description": "Fill color; falls back to `primary_color`."
+        },
+        "track_color": {
+          "type": "string",
+          "description": "Track (unfilled) color."
+        },
+        "style": {
+          "type": "string",
+          "enum": [
+            "bar",
+            "rounded",
+            "segments",
+            "dots"
+          ],
+          "description": "`bar` (default), `rounded`, `segments` or `dots` (one cell or dot per question)."
+        },
+        "thickness": {
+          "type": "number",
+          "description": "Thickness in px, 2 to 16; default 4."
+        },
+        "width": {
+          "type": "number",
+          "description": "Bar width as a percent of the card, 10 to 100; default 100."
+        },
+        "bar_align": {
+          "type": "string",
+          "enum": [
+            "left",
+            "center",
+            "right"
+          ],
+          "description": "Where a bar narrower than 100% sits: `left`, `center` (default) or `right`."
+        },
+        "label_text": {
+          "type": "string",
+          "description": "Label text with `{current}`, `{total}` and `{percent}`."
+        },
+        "label_position": {
+          "type": "string",
+          "enum": [
+            "above",
+            "below"
+          ],
+          "description": "Label `below` the bar (default) or `above` it."
+        },
+        "label_size": {
+          "type": "number",
+          "description": "Label font size in px, 10 to 32; default 13."
+        },
+        "label_color": {
+          "type": "string",
+          "description": "Label color; default is the body text color."
+        },
+        "label_weight": {
+          "type": "string",
+          "enum": [
+            "400",
+            "500",
+            "600",
+            "700"
+          ],
+          "description": "Label font weight; default `500`."
+        },
+        "label_align": {
+          "type": "string",
+          "enum": [
+            "left",
+            "center",
+            "right"
+          ],
+          "description": "Label alignment; default `center`."
+        },
+        "label_font_family": {
+          "type": "string",
+          "description": "Label font family; default the card font."
+        },
+        "label_font_url": {
+          "type": "string",
+          "description": "Font file or stylesheet URL for `label_font_family` when it is a custom or Google font."
+        },
+        "label_letter_spacing": {
+          "type": "number",
+          "description": "Label letter spacing in px, -5 to 20; default normal."
+        },
+        "label_line_height": {
+          "type": "number",
+          "description": "Label line height in px, 8 to 64; default normal."
+        },
+        "margin_top": {
+          "type": "number",
+          "description": "Space above the bar in px, 0 to 64; default 0."
+        },
+        "margin_bottom": {
+          "type": "number",
+          "description": "Space below the bar in px, 0 to 64; default 0."
+        },
+        "margin_right": {
+          "type": "number",
+          "description": "Space right of the bar in px, 0 to 64; default 0."
+        },
+        "margin_left": {
+          "type": "number",
+          "description": "Space left of the bar in px, 0 to 64; default 0."
+        },
+        "label_margin_top": {
+          "type": "number",
+          "description": "Space above the label in px, 0 to 64; default 8 below the bar, 0 above it."
+        },
+        "label_margin_bottom": {
+          "type": "number",
+          "description": "Space below the label in px, 0 to 64; default 0 below the bar, 8 above it."
+        },
+        "label_margin_right": {
+          "type": "number",
+          "description": "Space right of the label in px, 0 to 64; default 16."
+        },
+        "label_margin_left": {
+          "type": "number",
+          "description": "Space left of the label in px, 0 to 64; default 16."
+        },
+        "start_page_id": {
+          "type": "string",
+          "description": "Page id progress starts on; default the first page. Earlier pages show none and are not counted."
+        },
+        "end_page_id": {
+          "type": "string",
+          "description": "Page id progress ends on; default the last page before the result pages; a result page here shows a full bar."
+        }
+      },
+      "additionalProperties": false,
+      "description": "`progress` item: a quiz progress bar and label inside any Box, with the same numbers as the card-level bar. Settings are the card-level `progress_bar` fields without `enabled`, `position` and `page_placements`; a page that holds a progress item does not draw the card-level bar."
+    },
+    "ProjectEmbedItem": {
+      "type": "object",
+      "properties": {
+        "style_info": {
+          "$ref": "#/definitions/ItemStyleInfo",
+          "description": "Visual styles of the item."
+        },
+        "error_style_info": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/ItemStyleInfo"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Styles applied in the error state (`success_message` items)."
+        },
+        "id": {
+          "type": "string",
+          "description": "Existing item id to update; omit to create the item."
+        },
+        "order_index": {
+          "type": "integer",
+          "description": "Accepted for round-tripping only: on save the server assigns the position from the item's index in the page's `items` array. Write items in reading order."
+        },
+        "visibility": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/SaveDocumentItemVisibilityDto"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Hide the item on some or all device sizes, or lock it in the editor; null means visible everywhere."
+        },
+        "side": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "left",
+            "right",
+            null
+          ],
+          "description": "`2-column` template only: which column the item sits in."
+        },
+        "parent_id": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Id of the containing `flex`, `carousel`, `choice-group` or `group` item; null for top-level items."
+        },
+        "type": {
+          "type": "string",
+          "const": "project-embed",
+          "description": "Item type."
+        },
+        "config": {
+          "$ref": "#/definitions/ProjectEmbedItemConfig",
+          "description": "Which project to show and how; `projectId` and `kind` are required."
+        }
+      },
+      "required": [
+        "type",
+        "config"
+      ],
+      "additionalProperties": false,
+      "description": "Another project of this workspace as a page element of a landing page or preference center: `kind: \"popup\"` starts a pop-up, banner or bubble the first time its page is shown (it opens by its own show rules and takes no space); `kind: \"inline\"` renders an inline form in place. Each keeps its own show rules, submissions and analytics. Changes go live when this project is published."
+    },
+    "ProjectEmbedItemConfig": {
+      "type": "object",
+      "properties": {
+        "projectId": {
+          "type": "string",
+          "description": "Id of the project to show, from this workspace and never this project itself: a pop-up, banner or bubble for `kind: \"popup\"`, an inline form for `kind: \"inline\"`. Publishing refuses an element with none."
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "popup",
+            "inline"
+          ],
+          "description": "`popup`: a pop-up, banner or bubble that starts the first time this page is shown and then opens by its own show rules (timing, frequency, devices, page rules); it takes no space on the page. `inline`: an inline form rendered where the element sits. A landing project holds at most 5 different pop-ups and 5 different inline forms."
+        },
+        "name": {
+          "type": "string",
+          "description": "The embedded project's name when it was picked, shown in the editor's layer list. Not rendered on the page."
+        }
+      },
+      "required": [
+        "projectId",
+        "kind"
+      ],
+      "additionalProperties": false,
+      "description": "`project-embed` item: another project of this workspace placed on a landing page or preference center as a page element. Each embedded project keeps its own show rules, submissions and analytics, and shows its own published version. The landing page has to be published for an added, moved or removed element to go live."
+    },
+    "SmsCodeItem": {
+      "type": "object",
+      "properties": {
+        "style_info": {
+          "$ref": "#/definitions/ItemStyleInfo",
+          "description": "Visual styles of the item."
+        },
+        "error_style_info": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/ItemStyleInfo"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Styles applied in the error state (`success_message` items)."
+        },
+        "id": {
+          "type": "string",
+          "description": "Existing item id to update; omit to create the item."
+        },
+        "order_index": {
+          "type": "integer",
+          "description": "Accepted for round-tripping only: on save the server assigns the position from the item's index in the page's `items` array. Write items in reading order."
+        },
+        "visibility": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/SaveDocumentItemVisibilityDto"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Hide the item on some or all device sizes, or lock it in the editor; null means visible everywhere."
+        },
+        "side": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "left",
+            "right",
+            null
+          ],
+          "description": "`2-column` template only: which column the item sits in."
+        },
+        "parent_id": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Id of the containing `flex`, `carousel`, `choice-group` or `group` item; null for top-level items."
+        },
+        "type": {
+          "type": "string",
+          "const": "sms-code",
+          "description": "Item type."
+        },
+        "config": {
+          "$ref": "#/definitions/SmsCodeItemConfig",
+          "description": "Box look; every field is optional."
+        }
+      },
+      "required": [
+        "type"
+      ],
+      "additionalProperties": false,
+      "description": "The boxes a visitor types the texted code into. The page holding it is the SMS Code page: the screen shown after submit while `iterable_integration.sms_confirmation_mode` is `otp`. That page also keeps one button with action `sms_resend` (its `cooldownLabel` counts `{{seconds}}` down) and one with `sms_edit_number`; text items there may use `{{phone}}` for the number the visitor typed. Keep the page last in `pages`: it is never part of the page flow, and the dashboard creates it when the mode is turned on. A project without it shows the built-in code screen."
+    },
+    "SmsCodeItemConfig": {
+      "type": "object",
+      "properties": {
+        "boxWidth": {
+          "type": "number",
+          "description": "Width of one box in px.",
+          "minimum": 24,
+          "maximum": 80
+        },
+        "boxHeight": {
+          "type": "number",
+          "description": "Height of one box in px.",
+          "minimum": 24,
+          "maximum": 96
+        },
+        "boxGap": {
+          "type": "number",
+          "description": "Space between boxes in px.",
+          "minimum": 0,
+          "maximum": 32
+        },
+        "boxRadius": {
+          "type": "number",
+          "description": "Corner radius of each box in px.",
+          "minimum": 0,
+          "maximum": 48
+        },
+        "boxBorderWidth": {
+          "type": "number",
+          "description": "Border width in px.",
+          "minimum": 0,
+          "maximum": 6
+        },
+        "boxBorderColor": {
+          "type": "string",
+          "description": "Border color, `#rrggbb` or `#rrggbbaa`."
+        },
+        "boxBackground": {
+          "type": "string",
+          "description": "Box fill color."
+        },
+        "boxActiveColor": {
+          "type": "string",
+          "description": "Border color of the box the next digit goes in."
+        },
+        "errorColor": {
+          "type": "string",
+          "description": "Color of the message under the boxes (wrong or expired code)."
+        }
+      },
+      "additionalProperties": false,
+      "description": "`sms-code` item: the boxes a visitor types the texted code into, on the SMS Code page. The page that holds this item is the SMS Code page; only one page may hold it, and only while `iterable_integration.sms_confirmation_mode` is `otp` is it shown. The digits take the item's typography (`style_info` font fields); every field below is optional and falls back to 44 × 52 px boxes, an 8 px gap and radius, a 1 px border in a light tint of the text color, no fill, red error text."
     }
   }
 }

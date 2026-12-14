@@ -629,7 +629,6 @@
             "textAlign": "center",
             "fontWeight": "500",
             "borderColor": "#7c3aed",
-            "borderStyle": "solid",
             "borderWidth": "1px",
             "borderRadius": "6px",
             "backgroundColor": "#7c3aed"

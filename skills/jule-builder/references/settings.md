@@ -2,9 +2,9 @@
 
 Behaviour settings live in `settings_config` (a `SettingsInfo`): when a popup shows (trigger,
 targeting, schedule, frequency), how it is embedded (`sign_up_config`), what happens in Iterable
-on submit, page logic, languages and the email deliverability check. Field names and types are in
-the schema part `jule://docs/schema/settings_config` (or `whoami` with `doc: "document-schema"`,
-`section: "settings_config"`); this guide explains the semantics the widget and Jule
+on submit, page logic, languages, landing page addresses and the email deliverability check. Field names and types are in
+the schema parts `jule://docs/schema/settings_config` and `jule://docs/schema/sign_up_config` (or
+`whoami` with `doc: "document-schema"`, `section: "settings_config"` / `"sign_up_config"`); this guide explains the semantics the widget and Jule
 actually apply. Display-related `sign_up_config` fields are in `jule://docs/project-style`.
 
 Unknown keys in `settings_config` are dropped on save, and
@@ -98,6 +98,13 @@ the teaser click is the trigger.
   used; inline popups disable them. The two `iterable_*` types are evaluated **server-side**
   (`POST /projects/:id/audience/evaluate`) with the workspace's Iterable key and need an active
   Iterable connection; the list ids must exist (`jule://workspaces/{id}/integrations` → `lists`).
+  They only see a visitor Jule recognized: one who submitted a Jule form that sends to Iterable,
+  came from a signed email link (`?email=…&hash=…`, needs the HMAC secret in Settings → Integrations), or is
+  using the dashboard preview. A page that only sets `JULE_USER_DATA`, a plain `?email=` link or a
+  user id is not enough. Everyone else gets the no-identity default: `any_of` and
+  `iterable_user_exists = true` hide the widget, `none_of` and `iterable_user_exists = false` show it.
+  When Iterable cannot be read at that moment the check fails open: the widget shows, whatever the
+  rule says. `check_iterable_setup` (area `targeting`) confirms the lists exist and are static.
 - `display_until`: keep showing the widget until one of the named widget events (`form_submit`,
   `close`, …) has happened for the visitor.
 
@@ -115,6 +122,20 @@ the first/last day), `active_start_time` / `active_end_time` (daily window), `ac
 Once, Always, Multiple times, Once per session, Once every N days. On a successful submit the
 widget marks the popup completed for `until_completed` and `once`, and records a display for every
 type. Preference centers ignore frequency.
+
+## Show again after close (`follow_up`)
+
+Off unless `enabled` is `true`. When the visitor closes the popup, it shows once more in the same
+visit: when they are past half the page, or on desktop when they start to leave, whichever comes
+first. After that it stays closed for the rest of the visit, so a visitor gets at most two automatic
+shows per visit, and never after a submit. Without it, `until_completed` brings the popup back on
+every page load until the visitor submits. `cooldown_seconds` (default 30, 0 to 1800) is how long
+after the close the second show can start. `moments` limits what can bring it back: `["scroll"]`
+only past half the page, `["exit"]` only when a desktop visitor starts to leave (phone visitors then
+never get the second show); absent or empty means both. It has no effect when the display frequency allows only
+one show: `once`, `once_per_session`, `cooldown` of more than 0 days, or `multiple` with
+`max_displays` below 2. To test it, give two versions the same content and different `follow_up`,
+then compare sign-ups per visitor. Editor label: Show Again After Close.
 
 ## Sign-up config (`sign_up_config`) — behaviour half
 
@@ -166,7 +187,8 @@ Rules branch the visitor when they leave a page with a forward action. All maps 
   `any_of`, `none_of` (`value` is an array), `is_empty`, `is_not_empty` (no `value`). The editor
   offers per field kind: text → equals/not_equals/contains/not_contains/is_empty/is_not_empty;
   number and rating → comparisons; choice (radio, dropdown, single-select) →
-  equals/not_equals/is_empty/is_not_empty; checkbox → equals/not_equals against `"true"`; date and
+  equals/not_equals/is_empty/is_not_empty; multiselect → contains/not_contains/is_empty/is_not_empty
+  (a `contains` value is one option `value`); checkbox → equals/not_equals against `"true"`; date and
   time → comparisons (lexical `YYYY-MM-DD` / `HH:mm`).
 - `destination.type`: `page` (+ `pageId`), `submit`, `close`, `redirect` (+ `url`),
   `submit_and_page` (+ `pageId`), `submit_and_redirect` (+ `url`).
@@ -183,8 +205,8 @@ Rules branch the visitor when they leave a page with a forward action. All maps 
   so put the specific rule (`plan equals "enterprise"`) before the broad one (`plan is_not_empty`).
   Every rule of one page is keyed by that page's id; a rule can read any field answered on the
   current page or an earlier one — never a later one.
-- **Branching.** One question page whose `single-select` / `radio` input has `submitOnSelect: true`
-  (so the tap advances) or a `next` button, then one rule per option (`equals` the option `value`,
+- **Branching.** One question page whose `single-select` input, `rating` or `choice-group` has
+  `submitOnSelect: true` (so the tap advances) or a `next` button (a `radio` needs the button), then one rule per option (`equals` the option `value`,
   not its label) with `destination.type: "page"`, and a `logic_fallback` for the options no rule
   names. Give branch pages their own `next` / `submit` buttons; a page reached by a rule is
   otherwise linear from there (the next page in order) unless it has rules of its own.
@@ -208,6 +230,27 @@ Rules branch the visitor when they leave a page with a forward action. All maps 
   `logic_fallback_scores` or `page_iterable_*`: save the pages first, read the real ids, then save
   again with the logic.
 
+## Pages behind an access code (`open_without_code`)
+
+A page with an `accessCode` rule on a `password` input closes every page after it, in page order,
+until the visitor types a right code. Opening a closed page by any route (`go_to_page`, its own
+address, Back or Forward, a countdown, a logic rule) shows the first access code page not passed
+yet. With several access code pages, each one before a page counts. The 404 page is never closed.
+A passed code is remembered for the browser tab. Two settings open a page without the code:
+
+- **The page, by any route:** `"open_without_code": { "<page-id>": true }`. The map works on every
+  project type; leave a page out to keep it closed. A placeholder page id you give a new page in
+  the same save works as the key. `patch_project` replaces the whole map, so send every page that
+  stays open.
+- **One button:** `openWithoutCode: true` on a `go_to_page` button opens its target for that click.
+
+Each opens only that page: the pages after it stay closed, and submitting from it does not ask for
+the code. An access code field hidden on the visitor's device, or inside a choice option, closes
+nothing. Validate and save warn about an entry or a button that opens nothing new, and refuse an
+access code page whose only way on is a countdown to a closed page. Pressing `go_to_page` on the
+access code page itself checks the code first. This is not a
+security lock: the closed pages are already loaded in the browser.
+
 ## Languages (`localeConfig`)
 
 The full guide — which fields of every item type are translated, how the visitor's language is
@@ -226,17 +269,22 @@ labels) are translated too. The editor's language list has 31 curated codes (`en
 
 ## Iterable on submit (`iterable_integration`)
 
-Per-project behaviour; the workspace holds the API key. `enabled` turns it on. `actions`
-(`subscribe`, `track_event`, `update_profile`; `action` is the legacy single value):
+Per-project behaviour; the workspace holds the API key. `actions` (`subscribe`, `track_event`,
+`update_profile`; `action` is the legacy single value) decides what runs on submit:
 
 - `subscribe`: `list_ids` (numbers; `list_id` is legacy), `unsubscribe_list_ids`,
   `subscribe_channel_ids`, `unsubscribed_channel_ids`, `subscribed_message_type_ids`,
-  `unsubscribed_message_type_ids`. Checkbox inputs add their own `iterable*Ids` when checked.
+  `unsubscribed_message_type_ids`. The lists and message types are added to the ones the person
+  already has. Checkbox inputs add their own `iterable*Ids` when checked, on a preference center only:
+  a pop-up or landing page ignores them.
 - `track_event`: `event_name`, `track_event_mappings` (`{ survey_field: <fieldName or item id>,
 iterable_field, survey_field_name, enabled, actions?, group? }`), `track_event_custom_fields`
-  (`{ key, value }`, `{{fieldName}}` placeholders allowed), `track_event_groups` (editor labels).
+  (`{ key, value }`; the value is sent exactly as written, `{{…}}` is not filled in),
+  `track_event_groups` (editor labels). A journey email reads the event as `{{project}}` and
+  `{{fields.<iterable_field>}}`.
 - `update_profile`: `update_profile_mappings`, `update_profile_custom_fields`,
-  `update_profile_groups`. `field_mappings` is the legacy list applied to every action.
+  `update_profile_groups`. `iterable_integration.field_mappings`, `.action`, `.enabled`,
+  `.send_on_complete` and `.send_on_question` are legacy and not read (a mapping's own `enabled` is).
 - **Which Iterable field names exist.** `jule://workspaces/{id}/integrations` → `iterable.fields`
   lists the workspace's user-profile fields with their Iterable types (`string`, `long`, `date`,
   `boolean`, …) — the same list the dashboard's mapping dropdown shows. Write `iterable_field`
@@ -255,7 +303,11 @@ iterable_field, survey_field_name, enabled, actions?, group? }`), `track_event_c
   channel ids) is read-only in `jule://workspaces/{id}/integrations` → `iterable.settings`; it is
   changed in the dashboard (Settings → Integrations → Iterable). The per-project
   `one_click_unsubscribe_behavior` below overrides it for that preference center.
-- Timing: `send_on_complete` (default true) or after the page named in `send_on_question`.
+- Timing: the actions run when the visitor submits; fields and events per page go through
+  `page_iterable_actions`.
+- With Iterable's own tools in the same conversation, jule://docs/with-iterable says what to set up
+  on Iterable's side, and `get_project` returns the `iterable` contract (events, lists, message types,
+  mapped fields with their Iterable types).
 - Preference center: `preference_center_enabled` loads the visitor's subscriptions and writes them
   back; `channels` (`{ id, name, channelType? }`) and `message_types`
   (`{ id, name, subscriptionPolicy? }`) mirror the live Iterable data for rendering. **What a
@@ -264,12 +316,14 @@ iterable_field, survey_field_name, enabled, actions?, group? }`), `track_event_c
   policy (`OptOut`, or none) starts checked unless the visitor is explicitly unsubscribed, which is
   Iterable's own default. Copy `subscriptionPolicy` from the integrations resource so the page
   shows the real state, and never set `defaultValue` on a channel toggle.
-- Visitor identity on a hosted page: `?email=` or `?userId=` in the URL, or `window.JULE_USER_DATA`
-  on the host page. With `use_token_validation` the URL must also carry `?hash=`, an HMAC of that
-  email or userId signed with the workspace's Iterable HMAC signing secret (Settings → Integrations
-  → Iterable; an Iterable template can compute it), or the page refuses to load or save the
-  preferences. That secret is what the "HMAC signing secret is missing" warning is about;
-  `token_secret` is write-only and configured in the dashboard.
+- Visitor identity on a hosted page: the URL carries `?email=` (or `?userId=`) **and** `?hash=`, an
+  HMAC of that email or userId signed with the workspace's Iterable HMAC signing secret (Settings →
+  Integrations → Iterable; an Iterable template computes it with `{{hmacSHA256 email}}`). Without a
+  valid hash the page refuses to load or save the preferences — always: `use_token_validation`
+  changes nothing, and a host page that only sets `window.JULE_USER_DATA` is not enough. That secret
+  is what the "HMAC signing secret is missing" warning is about; `token_secret` is write-only and
+  configured in the dashboard. The URL to paste into Iterable is in `jule://workspaces/{id}/integrations`
+  → `hosted_unsubscribe`.
   `one_click_unsubscribe_behavior` (`campaign_channel` | `global_email` | `specific_channels` +
   `channel_ids`) overrides the workspace one-click setting for this page only.
 - SMS double opt-in: `sms_double_opt_in_message_type_ids` names the SMS message types that need the
@@ -281,23 +335,39 @@ iterable_field, survey_field_name, enabled, actions?, group? }`), `track_event_c
 
 ### SMS confirmation (`sms_confirmation_mode`, `sms_reveal_window_seconds`)
 
-`sms_confirmation_mode` decides what happens after a visitor enters a phone number:
+`sms_confirmation_mode` decides what happens after a visitor enters a phone number on a pop-up or a
+landing page (a preference center with a channels group ignores it):
 
 - `none` (default): the offer is shown right after the form is sent; the number is not checked.
 - `double_opt_in` ("Reply by text"): Iterable texts the visitor "Reply Y" for the message types in
   `sms_double_opt_in_message_type_ids`, and the form's coupon code is issued only once they reply.
   A visitor already subscribed to one of those types gets the code at once.
-- `otp` ("Enter a code"): Jule texts the visitor a one-time code, the pop-up asks for it, and the
+- `otp` ("Enter a code"): Jule texts the visitor a one-time code, the form asks for it, and the
   offer (or the "you're subscribed" state) appears as soon as the right code is typed; the visitor
   is then subscribed to the message types in `sms_double_opt_in_message_type_ids`. Enter a code
   needs Phone verification set up in the workspace settings (Settings → Integrations → Iterable);
-  publishing is refused without it. The code-screen texts are `style_config.sms_code_*`.
+  publishing is refused without it. The code screen is the project's SMS Code page: the page holding
+  the `sms-code` item, kept last in `pages`, with one `sms_resend` button (`label`; `cooldownLabel`
+  while a new code cannot be sent, `{{seconds}}` counting down) and one `sms_edit_number` button.
+  The boxes take `boxWidth`, `boxHeight`, `boxGap`, `boxRadius`, `boxBorderWidth`, `boxBorderColor`,
+  `boxBackground`, `boxActiveColor` and `errorColor`; `{{phone}}` in its text is the number typed. A
+  Next or Submit button there checks the code, Previous goes back to the form. The dashboard adds
+  the page when the mode is turned on and keeps it when the mode is turned off. Without that page the built-in screen shows, worded by `style_config.sms_code_*`;
+  `sms_code_wrong_text`, `sms_code_expired_text` and `sms_code_too_many_text` word the errors either way.
 
-With `double_opt_in` the pop-up shows a waiting screen ("Check your texts") in place of the form's
+On a form without a coupon, `sms_confirmed_page_id` (the id of one of this project's pages) opens that
+page once the number is confirmed, in place of the "you're subscribed" message; unset keeps the message.
+
+With `double_opt_in` the pop-up or landing page shows a waiting screen ("Check your texts") in place of the form's
 own ending until the reply arrives, then carries on with that ending (the coupon page shows the
-code). Its texts are `style_config.sms_waiting_*` and the others listed in the project-style guide.
-Once confirmed, the teaser's code state (`sign_up_config.teaser_after_signup_*`) keeps the code in
-a corner of every page for up to a day, also for visitors who closed the pop-up or the tab. It does
+code). That screen is the project's SMS Waiting page: the page holding the text item marked
+`smsStatus` (its `content` is the waiting text under three waiting dots), kept last, with one
+`sms_edit_number` button. The status text switches to `sms_after_wait_text`, `sms_subscribed_text`
+or `sms_no_code_text` as the step moves on; once confirmed or failed the page shows only it. The
+dashboard adds the page when the mode is turned on. Without it the built-in screen shows, worded by
+`style_config.sms_waiting_*` and the others listed in the project-style guide.
+On a pop-up, once confirmed, the teaser's code state (`sign_up_config.teaser_after_signup_*`) keeps the code in
+a corner of every page for up to a day (a landing page has no teaser and shows the code on the page), also for visitors who closed the pop-up or the tab. It does
 not need `teaser_enabled`. Without a coupon it is off unless turned on, and then says the visitor is
 subscribed. `teaser_after_signup_enabled` (unset = on with a coupon, off without),
 `teaser_after_signup_text` (translatable; `{{coupon_code}}`, `{{discount}}`, `{{expires_in}}` with a
@@ -307,7 +377,16 @@ opens the coupon page) or `open` (the coupon page); without a coupon a tap does 
 `teaser_after_signup_position` (corners and top/bottom centre, default bottom-right),
 `teaser_after_signup_bg_color`, `teaser_after_signup_text_color`, `teaser_after_signup_font_size`,
 `teaser_after_signup_font_weight`, `teaser_after_signup_font_family` with
-`teaser_after_signup_font_url`. Plain coupon pop-ups (no SMS mode) use the same fields (unset `teaser_after_signup_enabled` = off there).
+`teaser_after_signup_font_url`, `teaser_after_signup_letter_spacing`,
+`teaser_after_signup_line_height`, `teaser_after_signup_text_align`, `teaser_after_signup_bg_image_url`,
+`teaser_after_signup_width` (px; unset = Auto: hugs the text plus padding, never wider than the screen),
+`teaser_after_signup_height` (unset = Auto, same as width), corners `teaser_after_signup_radius_top_left`,
+`teaser_after_signup_radius_top_right`, `teaser_after_signup_radius_bottom_right`,
+`teaser_after_signup_radius_bottom_left` (30), edges `teaser_after_signup_margin_top`,
+`teaser_after_signup_margin_right`, `teaser_after_signup_margin_bottom`,
+`teaser_after_signup_margin_left` (24), inner spacing `teaser_after_signup_padding_top`,
+`teaser_after_signup_padding_bottom` (14), `teaser_after_signup_padding_right`,
+`teaser_after_signup_padding_left` (20) and `teaser_after_signup_show_close_button` (true). Plain coupon pop-ups (no SMS mode) use the same fields (unset `teaser_after_signup_enabled` = off there).
 
 `sms_reveal_window_seconds` (30–300, default 120) is how long the page waits for the reply before
 telling the visitor the code will follow by text or email. Publishing is refused while a
@@ -322,6 +401,74 @@ Per-page Iterable writes: `page_iterable_actions[pageId]` (`enabled`, `actions` 
 `update_profile` / `track_event`, `eventName`) and `page_iterable_fields[pageId]`
 (`{ id, fieldKey, source: { type: "static", value } | { type: "score" } }`) fire when the
 visitor reaches that page. Keys are page ids.
+
+## Page addresses and SEO per page (`page_meta`)
+
+Landing pages only (a preference center with a channels group and every pop-up keep their pages as
+steps, and saving drops `page_meta` there). Every page after page 1 gets its own address: the
+project's address + `/` + the page's `path` — `pages.acme.com/offer/windows`, or
+`pages.acme.com/windows` when the project sits at the domain root. Page 1 is the project's address
+and has no entry: the user sets it in the dashboard's Page Settings, where its slug follows page 1's
+title until they type their own. Keys are page ids; a placeholder page id you give a new page in the same save
+works as the key.
+
+```json
+"page_meta": {
+  "<page-2-id>": { "path": "windows" },
+  "<page-3-id>": { "path": "get-a-quote", "path_is_manual": true, "seo_page_title": "Get a quote" },
+  "<page-4-id>": { "path": "thank-you", "seo_noindex": true }
+}
+```
+
+- **Paths come from page titles.** Saving fills in every missing path: "Windows and Doors" →
+  `windows-and-doors`, accents dropped, anything else becomes `-`, cut to 63 characters. A title
+  with no Latin letters or digits gets `page-<n>`; a reserved word gets `-page` (`login-page`); a
+  duplicate gets `-2`, `-3`. Renaming a page moves its path along — unless `path_is_manual` is
+  `true`, which is how an address someone already shared is kept. To set your own address, send
+  `path` **and** `path_is_manual: true`; a path without it is replaced from the title on save.
+  `patch_project` merges `page_meta` page by page: send only the pages and fields that change.
+- **Rules.** Up to 63 lowercase letters, numbers and hyphens, starting and ending with a letter or
+  number; reserved words (`login`, `api`, `admin`, `app`, `www`, …) are refused; two pages of one
+  project cannot share a path. A leading `/` and anything from `?` or `#` on are dropped: URL
+  parameters (`?utm_source=…`) go on the link that is shared, and they stay on the address while
+  the visitor moves between pages. Validation refuses a manual path that breaks these rules; on a
+  project at the domain root, publishing also refuses a page path that another project on that
+  domain uses.
+- **Moving between pages.** Buttons with `go_to_page` (or `next`, submit) swap the page in place
+  without a reload and the address follows; Back and Forward work, and opening a page's address
+  directly starts there — except a page closed by an access code, which shows the access code page
+  (section "Pages behind an access code"), a page with a coupon (or the SMS code step before it) and a quiz
+  result page reached by score, which open page 1. On submit, a required field left empty on an
+  earlier page the visitor skipped (direct entry or `go_to_page`) takes them back to it; an access code field does not. Only
+  published addresses are live: until the next publish nothing changes.
+- **Changing a live address.** Renaming or deleting a published page, moving it to page 1 or editing
+  its path changes its live address at the next publish, and old links then open page 1. The save
+  result warns about it; to keep the old address, set that page's `path` back with
+  `path_is_manual: true`.
+- **SEO per page.** `seo_page_title`, `seo_meta_description` and `seo_og_image_url` override the
+  project's `style_config` fields for that page; an empty field uses the project's value at the
+  time the page is served, so changing the project's SEO later carries through. An empty
+  `seo_page_title` uses the page's title first (a default "Page 3" is skipped), then the project's. `seo_noindex: true`
+  hides the page from search engines and leaves it out of the domain's sitemap.xml (thank-you
+  pages); page 1 uses `style_config.seo_noindex`. The favicon stays project-wide.
+  Translations go in `i18n[locale]` (`seo_page_title`, `seo_meta_description`) — see
+  `jule://docs/languages`.
+- **404 page (`role: "not_found"`).** Every landing page has one page marked
+  `"role": "not_found"`, titled "404" unless renamed. It is served for an address that matches no
+  page, is hidden from search engines and never shows in the normal page flow. A save that deletes
+  it or drops its `role` is refused, so a `document` save sends it back as `get_project` returned
+  it (page and `page_meta` entry). While `linked` is absent or `true`, its items are copied from
+  the workspace 404 page (designed in the dashboard editor from Branding → 404 Page) each time the
+  page is served or opened, with its Home button going to page 1; a change to the workspace page
+  shows on every linked landing page without a publish, and items you send for a linked page are
+  replaced on save. `"linked": false` keeps this project's own items; setting it back to `true`
+  replaces them with the workspace version on the next save.
+- **Where page 1 lives.** Every landing page gets the organization's Jule page address,
+  `julepage.com/<organization>/<slug>`, by its first publish at the latest, until the user picks a
+  custom domain in the dashboard (Page Settings, the menu on the URL line). The old Jule page address
+  then redirects there while the slug stays the same. `page_url` in `get_project`, `list_projects`
+  and `preview_project` is the page's address, live or not. The domain and page 1's slug are set in
+  the dashboard.
 
 ## Email deliverability check (`email_deliverability_check`)
 

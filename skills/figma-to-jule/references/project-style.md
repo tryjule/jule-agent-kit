@@ -4,14 +4,16 @@ Project-level appearance lives in two places of the document: `style_config` (a
 `ProjectStyleInfo`, every card/typography/overlay/header/SEO field) and the display half of
 `settings_config.sign_up_config` (how a popup is embedded: pop-up, inline, banner, bubble; teaser
 and bubble looks). Item-level styles are in `jule://docs/item-catalog`. Field names, types and
-one-line descriptions are in the schema part `jule://docs/schema/style_config` (or `whoami` with
-`doc: "document-schema"`, `section: "style_config"`); this guide says what the editor calls
+one-line descriptions are in the schema parts `jule://docs/schema/style_config` and
+`jule://docs/schema/sign_up_config` (or `whoami` with `doc: "document-schema"`, `section` set to
+the part); this guide says what the editor calls
 each group, when it is shown, and how the widget applies it.
 
 Colors accept `brand:<name>` references to the workspace brand colors (see the item catalog).
 Lengths are CSS strings. Image fields: `background_image`, `left_column_image` and
 `right_column_image` accept the stored key `list_assets` returns as `url` (the widget resolves
-it, as it does for `logo` items) or any https URL; `bubble_bg_image_url`,
+it, as it does for `logo` items) or any https URL, never a gradient (a gradient goes in
+`background_color`, `left_column_bg` or `right_column_bg`); `bubble_bg_image_url`,
 `bubble_custom_icon_url`, `seo_favicon_url` and `seo_og_image_url` are used verbatim, so give
 them the full address (`public_url` from `list_assets` or the branding `logos[]`, or a hosted
 https URL). `responsive.tablet` / `responsive.mobile` hold partial overrides for
@@ -32,9 +34,10 @@ The editor's Styles tab shows these sections (labels as in the UI):
 | Teaser                                         | popups in `popup` or `bubble` display mode | `sign_up_config.teaser_*` and `bubble_*`                                                |
 | Card styles                                    | every project                              | card box, background, border, typography and button/input defaults, built-in navigation |
 | Effect                                         | popups                                     | `overlay_color`, `overlay_opacity`, `overlay_blur`, `card_shadow`                       |
+| Animation                                      | popups (Attention: every display mode)     | `popup_*_animation`, `popup_animation_ms`, `popup_attention_*`                          |
 | Close button                                   | popups in popup/bubble/banner mode         | `close_button_*`                                                                        |
 | Header & Footer                                | preference centers and landing pages       | `preference_center_header_*`, `preference_center_footer_*`, `*_linked`                  |
-| SEO settings                                   | preference centers and landing pages       | `seo_*`                                                                                 |
+| Page Settings                                  | preference centers and landing pages       | page name (`pages[].title`), address and SEO (`seo_*`, `settings_config.page_meta`)     |
 | Notification settings                          | preference centers                         | `notification_*`                                                                        |
 | Display Mode (settings)                        | preference centers and landing pages       | `display_mode` (`whole_page` / `container_based`)                                       |
 
@@ -108,9 +111,23 @@ families:
   `hide_previous` hide **every** button item whose action is `next` / `previous`, including the
   ones in the document — `hide_next: true` leaves visitors unable to advance. Leave both unset
   (no real project sets them). `hide_progress`, `previous_button_text`, `next_button_text` and
-  `submit_button_text` are legacy fields with no effect: the widget renders no progress bar and no
-  built-in pager, so "Weiter / Zurück" pager text is the `label` (and `i18n`) of your own `button`
-  items, never these fields. Omit them.
+  `submit_button_text` are legacy fields with no effect: there is no built-in pager, so "Weiter /
+  Zurück" pager text is the `label` (and `i18n`) of your own `button` items, never these fields.
+  Omit them. The quiz progress bar is `progress_bar: { enabled, show_bar? (default true),
+  show_label?, color?, track_color?, style? (bar | rounded | segments | dots), thickness? (height,
+  2-16 px), width? (10-100 %), bar_align? (left | center | right), position? (card-top |
+  body | below-content), page_placements? ({ [page id]: { anchor_id?, placement?: before | after, side?: left |
+  right } } with body), margin_top?, margin_right?, margin_bottom?, margin_left? (0-64 px),
+  label_text? ({current} {total} {percent}; no label while empty unless show_label is true),
+  label_position? (above | below), label_size? (10-32 px), label_color?, label_weight? (400 | 500 |
+  600 | 700), label_align? (left | center | right), label_font_family?, label_font_url?,
+  label_letter_spacing? (-5-20 px), label_line_height? (8-64 px), label_margin_top?, label_margin_right?,
+  label_margin_bottom?, label_margin_left?, start_page_id?, end_page_id? }`. Off unless
+  `enabled`; color falls back to `primary_color`. For the label without the bar set
+  `show_bar: false, show_label: true`: it reads "{current}/{total}" until `label_text` is set, and
+  sits under the content with `position: below-content`, above it otherwise. `show_label: false`
+  hides the label and keeps its text. It counts question pages between the start and end page;
+  skip rules that go forward keep the authored position, and a quiz that loops back draws no bar.
 - Loading spinner during submit: `loading_spinner_enabled` (default on), `loading_spinner_color`,
   `loading_spinner_size`.
 
@@ -131,10 +148,44 @@ one is wanted, the common real-world setting is a light dim (`overlay_opacity: 1
 - `card_shadow` — a preset name, `None`, `Small`, `Medium` (default) or `Large`, mapped to fixed
   box-shadows by the widget. Raw CSS is not accepted: anything else renders as Medium.
 
+## Animation (`popup_open_animation`, `popup_close_animation`, `popup_animation_ms`)
+
+How a popup or bubble card enters and leaves. The editor default is **no animation** (`none` for
+both): the card appears and disappears at once. Leave it that way unless the brief asks for motion.
+
+- `popup_open_animation` — `none`, `fade`, `slide-up`, `slide-down`, `slide-left`, `slide-right`,
+  `zoom-in`, `zoom-out` or `bounce`. A slide names the direction the card moves (`slide-up` rises
+  from below).
+- `popup_close_animation` — the same list without `bounce`.
+- `popup_animation_ms` — 150–800, default 300, for both. The backdrop fades over the same time.
+
+Inline, banner, preference center and landing page projects ignore these fields. Visitors who ask
+their device to reduce motion see no animation.
+
+### Attention (`popup_attention_*`)
+
+A looping effect that draws the eye to the card once it is on screen, in every display mode
+(popup, bubble, inline, banner), and to the teaser while it shows. Default `none`; add one only
+when the brief asks for it. It stops for good at the visitor's first click, tap or keypress inside.
+Preference centers and landing pages ignore these fields, and visitors who ask their device to
+reduce motion see no effect.
+
+- `popup_attention_animation` — `none`, `bounce`, `flash`, `pulse`, `rubber-band`, `shake-x`,
+  `shake-y`, `head-shake`, `swing`, `tada`, `wobble`, `heart-beat`, `ringing`, `float-top`,
+  `float-right`, `float-bottom` or `float-left`.
+- `popup_attention_delay_s` — seconds before the first effect, 0–10, default 0. The wait starts once
+  the card is on screen (after its open animation; for an inline card, once it scrolls into view).
+- `popup_attention_speed` — `slow` (1.5 s), `normal` (1 s, default) or `fast` (0.6 s) per effect.
+- `popup_attention_repeat` — 0 (default) repeats until the visitor interacts; 1–4 plays it that
+  many times.
+- `popup_attention_repeat_delay_s` — seconds between effects, 0–10, default 2.
+
 ## Close button (`close_button_*`)
 
 `close_button_size` (16px), `close_button_color` (`#111827`), `close_button_bg_color`
-(transparent), `close_button_border_radius` (0), `close_button_padding` (0). The button is
+(transparent), `close_button_border_radius` (0), `close_button_padding` (0).
+`close_button_position` is `right` (default, same as leaving it out) or `left` and picks the top
+corner of the card; the same side offset applies. The button is
 rendered by the card for popup/bubble/banner modes; `banner_show_close_button: false` removes it
 from banners.
 
@@ -190,6 +241,8 @@ popup is `template: "2-column"`, `right_column_bg_type: "image"`, `right_column_
   `sms_after_wait_text` (after the reveal window), `sms_no_code_text` (confirmed, no code left),
   `sms_subscribed_text` (confirmed, form without a coupon). Same rule: empty uses the built-in
   wording.
+- Text confirmation placement: `sms_screen_position` `top` (default) or `center` — a pop-up keeps
+  the form's height and centers the screen in it, a landing page centers it on the page.
 - Text confirmation colors and fonts: one style per screen part, none shared. Reply by text: `title`,
   `text`, `footnote` (small print), `link` (Edit number), `after_wait`, `confirmed`. Enter a code:
   `code_title`, `code_help`, `code_link` (resend, Edit number), `code_error` (default red). Keys:
@@ -466,8 +519,19 @@ images at `max-width: 100%`, a `@media` rule for anything laid out in columns.
 
 ## SEO (`seo_*`)
 
-For hosted pages (preference centers and landing pages): `seo_page_title` (`<title>`),
+For hosted pages (preference centers and landing pages): `seo_page_title` (`<title>`; empty uses
+page 1's title),
 `seo_meta_description`, `seo_favicon_url`, `seo_og_image_url`. Ignored by embedded popups.
+`seo_noindex: true` hides page 1 of a landing page from search engines and leaves it out of the
+domain's sitemap.xml (later pages: `settings_config.page_meta`, `jule://docs/settings`).
+
+## Page loader (`page_loader_*`)
+
+Hosted pages show a loading indicator from the first paint until the page has rendered:
+`page_loader_enabled` (unset = on; `false` turns it off), `page_loader_type` (`bar` along the top
+edge, the default, or `spinner` in the middle) and `page_loader_color` (a plain hex, rgb or hsl
+colour; unset = `primary_color`, or a neutral grey when that is a brand-colour reference). Set them
+only when the brief asks. Ignored by embedded popups.
 
 ## Style classes (`element_presets`)
 

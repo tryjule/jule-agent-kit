@@ -49,12 +49,15 @@ fields are fixed per type; a key outside the list is stored but never read.
 | -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `text`, `success_message`        | `content`, `errorContent`                                                                                                                                                                                                                                                                                                                                    |
 | `button`                         | `label`                                                                                                                                                                                                                                                                                                                                                      |
-| `input`                          | `placeholder`; option labels as `options: { "<option value>": { "label": "…" } }` (values are never translated — logic rules and Iterable read the value)                                                                                                                                                                                                    |
+| `input`                          | `placeholder`; option labels as `options: { "<option value>": { "label": "…" } }` (values are never translated — logic rules and Iterable read the value); `requiredMessage`; rule messages as `rules: { "<rule id>": { "message": "…" } }` (keep `{value}` as written; a missing translation shows the rule's base `message`) |
 | `checkbox-group`                 | `label`; option labels as `options: { "<option id>": { "label": "…" } }`                                                                                                                                                                                                                                                                                     |
 | `group`                          | `title`                                                                                                                                                                                                                                                                                                                                                      |
 | `preference-category`            | `title`, `description`                                                                                                                                                                                                                                                                                                                                       |
 | `html-block`                     | `html` (the whole block; `css` and `javascript` are shared)                                                                                                                                                                                                                                                                                                  |
 | `coupon`                         | `success_text`, `description_text`, `shop_now_label`, `wheel_center_text`, `spin_button_label`, `prompt_text`, `label_template`; nested screens and slices under dotted keys `error_screen.title`, `error_screen.message`, `error_screen.btn_text`, `expiry_screen.title`, `expiry_screen.message`, `expiry_screen.btn_text`, `wheel_segments.<index>.label` |
+| `countdown`                      | `labelDays`, `labelHours`, `labelMinutes`, `labelSeconds`, `endText`                                                                                                                                                                                                                                                                                         |
+| `social-links`                   | `groupLabel`, `shareText`; link labels as `links: { "<platform>": { "label": "…" } }`                                                                                                                                                                                                                                                                        |
+| `choice-group`                   | `label`; option content is translated on the option's own `text` items                                                                                                                                                                                                                                                                                     |
 | `logo`, `icon`, `flex`, `rating` | nothing (`altText`, rating `valueMap` and Box titles are not translated)                                                                                                                                                                                                                                                                                     |
 
 The widget's own coupon chrome (toasts, "Spin to win", timer units) is translated for a few
@@ -68,6 +71,10 @@ Project level:
   `sms_edit_number_label`, `sms_after_wait_text`, `sms_no_code_text`, `sms_subscribed_text`). CSS, JS and URLs are shared across languages.
 - `settings_config.sign_up_config.i18n[locale]` — `bubble_text` (the teaser text),
   `teaser_after_signup_text` (the teaser's code state) and the legacy `success_message`.
+- `settings_config.page_meta[pageId].i18n[locale]` — a landing page's per-page `seo_page_title` and
+  `seo_meta_description`. A missing field falls back to the page's base text, then to the project's
+  text in that language, then to the project's base text, so page SEO never needs a translation and
+  is left out of the completeness warnings. Page paths are shared by every language.
 - `style_info.i18n[locale]` — per-language style overrides on an item (a smaller `fontSize` for a
   long German label, a different `fontFamily` for Arabic); merged over the base styles.
 
@@ -94,7 +101,7 @@ Arabic glyphs. Numbers, prices and codes stay left-to-right inside RTL text on t
 - Translate whole pages at a time, including button labels and consent texts; a German form with
   an English "Subscribe" button is the most common miss.
 - Keep `{{profileField}}`, `{% fieldName %}` and `{% __score__ %}` placeholders verbatim inside a
-  translation.
+  translation, and the `{value}` token of an input's rule messages.
 - HTML inside `content` (`<p>`, `<strong>`, `<a href>`) must be reproduced in the translation; the
   widget sanitizes each language separately.
 
